@@ -485,7 +485,28 @@ function changeEventPosition(array $postData): void {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Fetches all calendar data (events, date ranges, and orderings) in a single query batch.
+ * Fetches orderings
+ *
+ * @return array{orderings: array}
+ * @throws PDOException If a database query fails.
+ */
+function getAllOrderings(): array {
+    $pdo = getPDO();
+
+    // 1. Get all orderings
+    $orderings = $pdo->query(
+        "SELECT * FROM event_ordering"
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    return [
+        'orderings' => $orderings
+    ];
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Fetches all calendar data (events, date ranges, and orderings) in a single batch.
  * 
  * Automatically decrypts event descriptions before returning.
  *
@@ -496,10 +517,9 @@ function changeEventPosition(array $postData): void {
 function getAllCalendarData(): array {
     $pdo = getPDO();
 
-    // 1. Get all events (with type names)
+    // 1. Get all events
     $events = $pdo->query(
-        "SELECT *
-         FROM events"
+        "SELECT * FROM events"
     )->fetchAll(PDO::FETCH_ASSOC);
 
     // --- DECRYPT ALL DESCRIPTIONS ---
@@ -512,12 +532,10 @@ function getAllCalendarData(): array {
         "SELECT * FROM event_date_ranges"
     )->fetchAll(PDO::FETCH_ASSOC);
 
-    // 3. Get all orderings
-    $orderings = $pdo->query(
-        "SELECT * FROM event_ordering"
-    )->fetchAll(PDO::FETCH_ASSOC);
+    // 3. Reuse the existing function to get orderings (DRY Compliant)
+    $orderingData = getAllOrderings();
 
-    // 4. Get all event type
+    // 4. Get all event types
     $eventTypes = $pdo->query(
         "SELECT * FROM event_types"
     )->fetchAll(PDO::FETCH_ASSOC);
@@ -525,7 +543,7 @@ function getAllCalendarData(): array {
     return [
         'events' => $events,
         'eventDateRanges' => $eventDateRanges,
-        'orderings' => $orderings,
+        'orderings' => $orderingData['orderings'], // Extract the array from the payload
         'eventTypes' => $eventTypes
     ];
 }

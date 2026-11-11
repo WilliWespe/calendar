@@ -40,21 +40,35 @@ class Calendar extends SharedUtilities{
         this.render();
     }
 
-    async loadDatabaseData(){
-        this.db_data = await preProcessDatabaseData();
+    async loadDatabaseData() {
+        // Da preProcessDatabaseData ein Objekt liefert, entpacken wir es direkt in die Klassen-Variablen
+        const { 
+            events, 
+            eventDateRanges, 
+            orderings, 
+            eventTypes, 
+            eventsByDate, 
+            orderingsByMM_DD 
+        } = await preProcessDatabaseData();
 
-        this.db_data_events = this.db_data[0];
-        this.db_data_event_date_ranges = this.db_data[1];
-        this.db_data_orderings = this.db_data[2];
-        this.db_data_event_types = this.db_data[3];
-        this.db_data_events_by_date = this.db_data[4];
-        this.db_data_orderings_by_mm_dd = this.db_data[5];
+        this.db_data_events = events;
+        this.db_data_event_date_ranges = eventDateRanges;
+        this.db_data_orderings = orderings;
+        this.db_data_event_types = eventTypes;
+        this.db_data_events_by_date = eventsByDate;
+        this.db_data_orderings_by_mm_dd = orderingsByMM_DD; // Jetzt ist es eine gültige Map!
     }
 
     async refreshOrderingToEventsPerDay(){
-        this.db_data = await preProcessDatabaseData();
-        this.db_data_orderings = this.db_data[2];
-        this.db_data_orderings_by_mm_dd = this.db_data[5];
+
+        const {
+            orderings, 
+            orderingsByMM_DD 
+        } = await preProcessOrderings();
+
+        this.db_data_orderings = orderings;
+        this.db_data_orderings_by_mm_dd = orderingsByMM_DD; 
+
         this.applyOrderingToEventsPerDay();
     }
 
@@ -235,9 +249,13 @@ class Calendar extends SharedUtilities{
 		todayCellDOMElement.scrollIntoView({ behavior: "instant", block: scrollMode, inline: "nearest" });
     }
 
-    handleClickEvents(event) {
+    async handleClickEvents(event) {
         if (event.target.classList.contains('day-cell')) {
-            this.window.render(this.getCell(event.target.id));
+            await this.refreshOrderingToEventsPerDay();
+            let cell = this.getCell(event.target.id);
+            let windowTitle = cell.getWindowTitle();
+            let windowContent = cell.getWindowContent(this.eventTypes);
+            this.window.render(windowTitle, windowContent);
         }
     }
     

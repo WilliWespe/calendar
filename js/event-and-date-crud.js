@@ -19,23 +19,40 @@ $.ajaxSetup({
  * Set reload: false if you make several calls in a row and want to
  * reload once at the end yourself.
  */
-async function apiRequest(payload, reload = true) {
+async function apiRequest(payload, reload = true, returnData = false) {
     let success = true;
+    let responseData = null;
+
     try {
-        await $.ajax({
+        const response = await $.ajax({
             url: 'php/routing.php',
             type: 'POST',
-            data: payload
+            data: payload,
+            // Wenn returnData true ist, erwarten wir JSON vom Server
+            dataType: returnData ? 'json' : undefined 
         });
+
+        // Wir speichern die Daten, falls sie angefordert wurden
+        responseData = response;
+
     } catch (xhr) {
         console.error("Server returned an error:", xhr.status, xhr.responseText);
         success = false;
     }
 
+    // Erst die Seite neu laden (falls gewünscht und erfolgreich)
     if (reload && success) {
         location.reload();
     }
+
+    // Nur Daten zurückgeben, wenn explizit gefordert und der Request erfolgreich war
+    if (returnData && success) {
+        return responseData;
+    }
+    
+    // Standardverhalten für alte Aufrufe: gibt nichts (undefined) zurück
 }
+
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
@@ -73,7 +90,6 @@ async function addEvent() {
             eventDateRanges: currentItem.eventDateRanges
         }, reload=false);
     }
-    location.reload();
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -221,29 +237,22 @@ async function changeEventPosition(eventId, month, day, change) {
  * @returns {Promise<{events: Array, eventDateRanges: Array, orderings: Array, eventTypes: Array}>} 
  */
 async function fetchDataFromDatabase() {
-    let payload = {
-        action: "getAllCalendarData"
-    };
+    // reload = false, returnData = true
+    const response = await apiRequest({ action: "getAllCalendarData" }, false, true);
+    return response ?? { events: [], eventDateRanges: [], orderings: [], eventTypes: [] };
+}
 
-    try {
-        // 1. Await the jQuery AJAX call and capture the response
-        const response = await $.ajax({
-            url: 'php/routing.php',
-            type: 'POST',
-            data: payload,
-            dataType: 'json' // Ensures jQuery parses the JSON string into an object
-        });
+/* ---------------------------------------------------------------------------------------------------------------------- */
 
-        // 2. Return the data so it can be destructured
-        return response;
-
-    } catch (xhr) {
-        // 3. Handle errors
-        console.error("Server returned an error:", xhr.status, xhr.responseText);
-        
-        // Return empty arrays to prevent destructuring crashes on failure
-        return { events: [], eventDateRanges: [], orderings: [], eventTypes: [] };
-    }
+/**
+ * Asynchronously fetches only orderings.
+ * 
+ * @returns {Promise<{orderings: Array}>} 
+ */
+async function fetchOrderingsFromDatabase() {
+    // reload = false, returnData = true
+    const response = await apiRequest({ action: "getAllOrderings" }, false, true);
+    return response ?? { orderings: [] };
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -254,57 +263,68 @@ async function fetchDataFromDatabase() {
  * 
  * @returns {Promise<void>}
  */
-async function preProcessDatabaseData(){
-    // After fetching all data:
-    const { events, eventDateRanges, orderings, eventTypes } = await fetchDataFromDatabase();
+async function preProcessDatabaseData() {
+    const { events = [], eventDateRanges = [], orderings = [], eventTypes = [] } = await fetchDataFromDatabase();
 
-    // Pre-process for O(1) lookups:
-    const eventsByDate = new Map();  // date (YYYY-MM-DD) → events[]
-    const orderingsByMM_DD = new Map(); // "MM-DD" → { event_id: position }
+    // SCHRITT 1: Indexiere Events vorab in einer Map für O(1) statt .find()
+    const eventsLookup = new Map(events.map(e => [e.event_id, e]));
 
-    // Build eventsByDate
+    // SCHRITT 2: Datumsbereiche ohne Zeitzonen-Bug auflösen
+    const eventsByDate = new Map(); // "YYYY-MM-DD" → events[]
+
     eventDateRanges.forEach(range => {
+        // Exaktes Event ohne Schleifensuche aus dem Lookup holen
+        const matchingEvent = eventsLookup.get(range.event_id);
+        if (!matchingEvent) return;
+
         const start = new Date(range.start_date);
         const end = new Date(range.end_date);
+
         for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-            const dateStr = d.toISOString().split('T')[0];
+            // Zeitzonen-sichere Konvertierung in lokale YYYY-MM-DD
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            
             if (!eventsByDate.has(dateStr)) {
                 eventsByDate.set(dateStr, []);
             }
-            eventsByDate.get(dateStr).push(events.find(e => e.event_id === range.event_id));
+            eventsByDate.get(dateStr).push(matchingEvent);
         }
     });
 
-    // Build orderingsByMM_DD
+    // SCHRITT 3: Await fixen! preProcessOrderings ist async.
+    const { orderingsByMM_DD } = await preProcessOrderings(orderings);
+
+    // KISS: Kompaktes, strukturiertes Logging der finalen Zustände
+    console.log("=== Datenvorbereitung abgeschlossen ===", {
+        events, eventDateRanges, orderings, eventTypes, eventsByDate, orderingsByMM_DD
+    });
+
+    // Rückgabe als klares Objekt statt anonymem Index-Array
+    return { events, eventDateRanges, orderings, eventTypes, eventsByDate, orderingsByMM_DD };
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Fetches calendar data and processes it into Maps for O(1) lookups in the UI.
+ * Logs out the processed structures for verification.
+ * 
+ * @returns {Promise<void>}
+ */
+async function preProcessOrderings(initialOrderings = null) {
+    const orderings = initialOrderings ?? (await fetchOrderingsFromDatabase()).orderings ?? [];
+    const orderingsByMM_DD = new Map(); // "MM-DD" → { event_id: position }
+
     orderings.forEach(o => {
         const mm_dd = `${String(o.month).padStart(2, '0')}-${String(o.day).padStart(2, '0')}`;
+        
         if (!orderingsByMM_DD.has(mm_dd)) {
             orderingsByMM_DD.set(mm_dd, {});
         }
         orderingsByMM_DD.get(mm_dd)[o.event_id] = o.position;
     });
 
-    console.log("----------------------------------------------")
-    console.log("Events:")
-    console.log(events);
-    console.log("----------------------------------------------")
-    console.log("Date ranges:")
-    console.log(eventDateRanges);
-    console.log("----------------------------------------------")
-    console.log("orderings:")
-    console.log(orderings);
-    console.log("----------------------------------------------")
-    console.log("Event Types:")
-    console.log(eventTypes);
-    console.log("----------------------------------------------")
-    console.log("Events by Date:")
-    console.log(eventsByDate);
-    console.log("----------------------------------------------")
-    console.log("Orderings by MM_DD:")
-    console.log(orderingsByMM_DD);
-    console.log("----------------------------------------------")
-
-    return [events, eventDateRanges, orderings, eventTypes, eventsByDate, orderingsByMM_DD];
+    return { orderings, orderingsByMM_DD };
 }
 
 /*

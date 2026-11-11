@@ -1,7 +1,7 @@
 class Day extends SharedUtilities{
     constructor(date){
         super();
-        this.dayIndex = date.getDate();                                                                       
+        this.dayNumber = date.getDate();                                                                       
         this.monthIndex = date.getMonth();                                                                   
         this.year = date.getFullYear();                                                                  
         this.weekDayIndex = date.getDay()
@@ -18,12 +18,28 @@ class Day extends SharedUtilities{
         return this.weekDayIndex;
     }
 
+    getWeekDayString(){
+        return arrWeekDays[this.weekDayIndex];
+    }
+
     getDayNumber(){
-        return this.dayIndex;   // already exists: date.getDate()
+        return this.dayNumber;   // already exists: date.getDate()
     }
 
     getMonthIndex(){
         return this.monthIndex;
+    }
+
+    getMonthNumber(){
+        return this.monthIndex+1;
+    }
+
+    getMonthString(){
+        return arrMonths[this.monthIndex];
+    }
+
+    getYear(){
+        return this.year;
     }
 
     getEvents(){

@@ -6,24 +6,10 @@ class Window{
         this.content = new String();
         this.history = [];
         this.id = "window";
-
-        this.render("test");
-
     }
 
-    render(toRender){
+    render(windowTitle, windowContent){
         this.destroy();
-
-        let windowContent;
-        let windowTitle;
-        if(toRender instanceof Cell){
-            windowTitle = arrWeekDays[toRender.getDay().getWeekDayIndex()];
-            windowContent = "Content";
-        }
-        else{
-            windowTitle = "Title";
-            windowContent = toRender;
-        }
 
         // 1. Create the HTML string without the inline onclick attribute
         const windowHtml = `
@@ -38,6 +24,8 @@ class Window{
             </div>
         `;
 
+        this.history.push([windowTitle, windowContent]);
+
         // 2. Convert string to a jQuery object, find the close button, and bind the click event safely
         const $window = $(windowHtml);
         $window.find("#window-close").on("click", () => {
@@ -46,6 +34,8 @@ class Window{
 
         // 3. Prepend the fully functional jQuery element to the body
         $("body").prepend($window);
+
+        $window.draggable();
     }
 
     destroy(){

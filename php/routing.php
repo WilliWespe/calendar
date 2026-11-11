@@ -48,7 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
         'changeEventPosition', 
         'addEventType', 
         'getAllCalendarData',
-        'getLanguageSettings'
+        'getLanguageSettings',
+        'getAllOrderings'
     ];
 
     if (in_array($action, $allowedActions) && is_callable($action)) {

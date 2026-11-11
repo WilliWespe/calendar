@@ -38,7 +38,7 @@ class Cell {
 
         let indicatorColors = this.getIndicatorColors();
 
-        let allBackgroundColors = indicatorColors[0];
+        let allBackgroundColors = [...new Set(indicatorColors[0])];
         let allLineColors = indicatorColors[1];
         let allDotColors = indicatorColors[2];
 
@@ -116,8 +116,7 @@ class Cell {
         }
         else if(isNotEmpty(this.day)){
 
-            let weekDayIndex = this.day.getWeekDayIndex();
-            let weekDayString = translate(arrWeekDays[weekDayIndex]);
+            let weekDayString = translate(this.day.getWeekDayString());
 
             let dayNumber = this.day.getDayNumber();
 
@@ -129,6 +128,32 @@ class Cell {
         else{
             return "";
         }
+    }
+
+    getWindowTitle(){
+        let dayObject = this.day;
+        return (
+            firstCharUpperCase(translate(dayObject.getWeekDayString())) + ", " + 
+            dayObject.getDayNumber() + ". " + 
+            firstCharUpperCase(translate(dayObject.getMonthString())) + " " + 
+            dayObject.getYear()
+        );
+    }
+
+    getWindowContent(){
+
+        let defaultDateToPick = this.day.getYear() + "-" + prependZeros(this.day.getMonthNumber(), 2) + "-" + prependZeros(this.day.getDayNumber(), 2);
+
+        console.log(defaultDateToPick);
+
+        return `
+                <div class="add-new-event-container">
+                    <input type="date" value="`+defaultDateToPick+`"></input>
+                    <textarea placeholder="Lorem ipsum"></textarea>
+                </div>
+                <br>
+                <hr>
+        `;
     }
 
     setID(id){

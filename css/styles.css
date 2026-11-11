@@ -149,7 +149,7 @@ html, body{
 				background: black; 
 			}
 
-				.textarea-container, .button-container{
+				.add-new-event-container, .button-container{
 					margin-left:5%;
 				}
 
@@ -177,23 +177,23 @@ html, body{
 
 					#window-content-box input{
 						position:relative;
-						width:46px;
-						height:46px;
 					}
 
 					#window-content-box input[type=color]{
 						top:-5px;
 					}
 
-			#window-content-box textarea{
+			#window-content-box textarea, #window-content-box input{
 				height:40px;
+				margin-left:1%;
+				float:left;
 			}
 
 			#window-content{
 				position: relative;
 			}
 
-	br{
+	br, hr{
 		clear:both;
 	}
 		

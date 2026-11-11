@@ -22,6 +22,7 @@ require_once __DIR__ . '/php/helper-functions.php';
     <link href="css/googleFonts/font.css" rel="stylesheet">
 
     <script src="js/jquery.js"></script>
+    <script src="js/jquery-ui.js"></script>
     <script src="js/SharedUtilities.js"></script>
     <script src="js/Window.js"></script>
     <script src="js/Calendar.js"></script>
@@ -41,7 +42,7 @@ require_once __DIR__ . '/php/helper-functions.php';
 <script>
 
 	$(document).ready(function(){
-        initializeApp();
+        initializeApp(); 
 	});
 
 </script>

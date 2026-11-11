@@ -51,7 +51,6 @@ function isNotEmpty(obj) {
 }
 
 function averageHexColors(colors) {
-    console.log(colors);
     if (!colors || colors.length === 0) return "#000000";
 
     let totalR = 0, totalG = 0, totalB = 0;
@@ -86,4 +85,13 @@ function averageHexColors(colors) {
     const toHex = (channel) => channel.toString(16).padStart(2, '0');
 
     return `#${toHex(avgR)}${toHex(avgG)}${toHex(avgB)}`.toUpperCase();
+}
+
+function prependZeros(str, n){
+    let zerosToAdd = n - (""+str).length;
+
+    if(zerosToAdd > 0){
+        return "0".repeat(zerosToAdd) + str;
+    }
+    return str;
 }
