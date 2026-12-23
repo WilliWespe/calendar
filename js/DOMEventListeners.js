@@ -484,7 +484,7 @@ function handleSaveEventType() {
         const enteredName = input.value.trim();
 
         if (!eventTypeId || !enteredName) {
-            alert('Event type name cannot be empty.');
+            alert(translate('Event type name cannot be empty.'));
             return;
         }
 

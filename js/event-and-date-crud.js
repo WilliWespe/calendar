@@ -35,7 +35,7 @@ async function apiRequest(payload, reload = true, returnData = false) {
     } catch (xhr) {
         console.error("Server returned an error:", xhr.status, xhr.responseText);
         if (!returnData && xhr.responseText) {
-            alert(xhr.responseText);
+            alert(translate(xhr.responseText));
         }
         success = false;
     }
