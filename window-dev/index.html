@@ -7,215 +7,270 @@
     <!--<meta name="viewport" content="width=device-width, initial-scale=1">-->
     <meta name="description" content="">
     <meta name="author" content="">
-    
-    <title>Window</title>	
-	
+
+    <title>Window</title>
+
     <link href="styles.css" rel="stylesheet">
     <link href="../css/googleFonts/font.css" rel="stylesheet">
 
+</head>
 <body>
-    
-            <div id="window">
-                <div id="window-header">
-                    <div id="window-closing">✖</div>
-                    <div id="window-title">Donnerstag, 24. September 2026</div>
-                </div>
-                <div id="window-content-box">
-                    <div id="window-content">
-                        <div id="settings">
-                            <div id="language-settings">
-                                <span id="language-settings-text">App Language:</span>
-                                <br>
-                                <select name="language" id="language-settings-select">
-                                    <option value="en">English</option>
-                                    <option value="de">German</option>
-                                </select>
-                            </div>
-                            <hr>
-                            <div id="event-type-settings">
-                                <span id="event-type-settings-text">Event Types:</span>
-                                <div class="small-sep"></div>
-                                <div class="event-type-to-edit">
-                                    <input type="text" class="event-type-to-edit-input dropbtn" placeholder="Frei" value="Frei" style="background: linear-gradient(to left top, rgb(228, 255, 0), rgb(255, 255, 255));">
-                                    <div class="event-type-to-edit-checkbox-text">Background Color <input type="checkbox"></div>
-                                    <div class="button-container">
-                                        <img src="../img/save.svg" class="save"><img src="../img/delete.svg" class="delete"><input id="newColor" class="color-picker" type="color" value="#cc00cc">
-                                    </div>
-                                </div>
-                                <div class="small-sep"></div>
-                                <div class="event-type-to-edit">
-                                    <input type="text" class="event-type-to-edit-input dropbtn" placeholder="Geburtstag" value="Geburtstag"  style="background: linear-gradient(to left top, orange, rgb(255, 255, 255));">
-                                    <div class="event-type-to-edit-checkbox-text">Background Color <input type="checkbox"></div>
-                                    <div class="button-container">
-                                        <img src="../img/save.svg" class="save"><img src="../img/delete.svg" class="delete"><input id="newColor" class="color-picker" type="color" value="#cc00cc">
-                                    </div>
-                                </div>
-                                <div class="small-sep"></div>
-                                <div class="event-type-to-edit">
-                                    <input type="text" class="event-type-to-edit-input dropbtn" placeholder="Sonstiges" value="Sonstiges">
-                                    <div class="event-type-to-edit-checkbox-text">Background Color <input type="checkbox"></div>
-                                    <div class="button-container">
-                                        <img src="../img/save.svg" class="save"><img src="../img/delete.svg" class="delete">
-                                    </div>
-                                </div>
-                                <div class="small-sep"></div>
-                                <div class="event-type-to-edit">
-                                    <input type="text" class="event-type-to-edit-input dropbtn" placeholder="New Event Type">
-                                    <div class="event-type-to-edit-checkbox-text">Background Color <input type="checkbox"></div>
-                                    <div class="button-container">
-                                        <img src="../img/add.svg" class="add"><input id="newColor" class="color-picker" type="color" value="#cc00cc">
-                                    </div>
-                                </div>
+
+    <div id="window">
+
+        <header id="window-header">
+            <div id="window-close">&#10006;</div>
+            <div id="window-title">Donnerstag, 24. September 2026</div>
+        </header>
+
+        <div id="window-body">
+            <div id="window-content">
+
+                <!-- ==================== Settings ==================== -->
+                <section id="settings">
+
+                    <div id="language-settings" class="settings-group">
+                        <span class="settings-title">App Language:</span>
+                        <br>
+                        <select name="language" id="language-select">
+                            <option value="en">English</option>
+                            <option value="de">German</option>
+                        </select>
+                    </div>
+
+                    <hr>
+
+                    <div id="event-type-settings" class="settings-group">
+                        <span class="settings-title">Event Types:</span>
+
+                        <div class="section-rule"></div>
+
+                        <div class="event-type-editor">
+                            <input type="text" class="event-type-editor-input color-yellow" placeholder="Frei" value="Frei">
+                            <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
+                            <div class="action-bar">
+                                <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
+                                <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                                <input type="color" class="color-picker" value="#cc00cc">
                             </div>
                         </div>
-                        <hr>
-                        <div id="search-container">
-                            <div id="search-controls" class="search">
-                                <div id="filter-dropdown">
-                                    <button id="search-filter"> 
-                                        <label for="search">search</label>
-                                        <div class="search-icon" id="si1"></div>
-                                        <div class="search-icon" id="si2"></div>
-                                        <div class="search-icon" id="si3"></div>
-                                    </button>
-                                    <div class="filter-content">
-                                        <span>Start Date <input class="date-picker" type="date"></span>
-                                        <span>End Date <input class="date-picker" type="date"></span>
-                                        <span>
-                                            <a href="#">Clear All</a> | <a href="#">Select All</a>
-                                            <div>Event Typ 1 <input type="checkbox"></div>
-                                            <div>Event Typ 2 <input type="checkbox"></div>
-                                        </span>
-                                        <span>
-                                            <a href="#">Clear All</a> | <a href="#">Select All</a>
-                                            <div>Montag <input type="checkbox"></div>
-                                            <div>Dienstag <input type="checkbox"></div>
-                                            <div>Mittwoch <input type="checkbox"></div>
-                                            <div>Donnerstag <input type="checkbox"></div>
-                                            <div>Freitag <input type="checkbox"></div>
-                                            <div>Samstag <input type="checkbox"></div>
-                                            <div>Sonntag <input type="checkbox"></div>
-                                        </span>
-                                        <span>
-                                            <div>Sort by</div>
-                                            <input type="radio" id="age1" name="search-results-order" value="30">
-                                            <label for="age1">Description (a-z)</label><br>
-                                            <input type="radio" id="age2" name="search-results-order" value="60">
-                                            <label for="age2">Description (z-a)</label><br>  
-                                            <input type="radio" id="age3" name="search-results-order" value="100">
-                                            <label for="age3">Date (ascending)</label><br>
-                                            <input type="radio" id="age4" name="search-results-order" value="100">
-                                            <label for="age4">Date (descending)</label>
-                                        </span>
-                                    </div>
-                                </div>
-                                <input type="text" name="search" placeholder="Search something" id="search-bar">
-                            </div>
-                            <div id="search-results">
-                                <div class="edit-event-container">
-                                    <div id="all-date-ranges-of-event">
-                                        <div class="date-range" style="background:#ffadad;">Di / 2026-09-12</div>
-                                        <div class="date-range" style="background:#ffd6a5">Sa / 2027-08-01</div>
-                                        <div class="date-range" style="background:#fdffb6">Mi / 2026-04-12</div>
-                                        <div class="date-range" style="background:#caffbf">Do / 2028-09-31 ~ Sa / 2028-10-03</div>
-                                        <div class="date-range" style="background:#9bf6ff">Fr / 2026-07-12</div>
-                                        <div class="date-range" style="background:#a0c4ff">Mi / 2026-04-12</div>
-                                        <div class="date-range" style="background:#bdb2ff">So / 2026-09-13</div>
-                                        <div class="date-range" style="background:#ffc6ff">Mo / 2026-03-03</div>
-                                    </div>
-                                    <br>
-                                    <div class="date-range-picker-container">
-                                        <input type="date" class="date-picker start-date" value="2026-09-24" disabled>
-                                        <input type="date" class="date-picker end-date" value="2026-09-24" disabled>
-                                    </div>
-                                    <br>
-                                    <div class="dropdown">
-                                        <button class="dropbtn" style="background: linear-gradient(to left top, rgb(228, 255, 0), rgb(255, 255, 255));">Frei</button>
-                                    </div>
-                                    <textarea placeholder="Lorem ipsum" spellcheck="false" disabled>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
-                                    <br>
-                                    <div class="button-container">
-                                        <img src="../img/notify.svg" class="notify"><input id="newColor" class="color-picker" type="color" value="#cc00cc" disabled>
-                                    </div>
-                                </div>
+
+                        <div class="section-rule"></div>
+
+                        <div class="event-type-editor">
+                            <input type="text" class="event-type-editor-input color-orange" placeholder="Geburtstag" value="Geburtstag">
+                            <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
+                            <div class="action-bar">
+                                <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
+                                <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                                <input type="color" class="color-picker" value="#cc00cc">
                             </div>
                         </div>
-                        <hr>
-                        <div class="add-new-event-container">
-                            <div class="date-range-picker-container">
-                                <input class="date-picker start-date" type="date" value="2026-09-24">
-                                <input class="date-picker end-date" type="date" value="2026-09-24">
+
+                        <div class="section-rule"></div>
+
+                        <div class="event-type-editor">
+                            <input type="text" class="event-type-editor-input" placeholder="Sonstiges" value="Sonstiges">
+                            <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
+                            <div class="action-bar">
+                                <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
+                                <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                            </div>
+                        </div>
+
+                        <div class="section-rule"></div>
+
+                        <div class="event-type-editor">
+                            <input type="text" class="event-type-editor-input" placeholder="New Event Type">
+                            <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
+                            <div class="action-bar">
+                                <img src="../img/add.svg" alt="Add" class="action-btn action-btn--add">
+                                <input type="color" class="color-picker" value="#cc00cc">
+                            </div>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <hr>
+
+                <!-- ==================== Search ==================== -->
+                <section id="search-section">
+
+                    <div class="search-bar-wrapper">
+
+                        <div class="dropdown dropdown--filter">
+                            <button id="search-filter">
+                                <label for="search-bar">search</label>
+                                <span class="filter-knob filter-knob--top"></span>
+                                <span class="filter-knob filter-knob--middle"></span>
+                                <span class="filter-knob filter-knob--bottom"></span>
+                            </button>
+
+                            <div class="dropdown-menu dropdown-menu--filter">
+                                <span class="dropdown-item">Start Date <input type="date" class="date-input"></span>
+                                <span class="dropdown-item">End Date <input type="date" class="date-input"></span>
+                                <span class="dropdown-item">
+                                    <a href="#">Clear All</a> | <a href="#">Select All</a>
+                                    <div>Event Type 1 <input type="checkbox"></div>
+                                    <div>Event Type 2 <input type="checkbox"></div>
+                                </span>
+                                <span class="dropdown-item">
+                                    <a href="#">Clear All</a> | <a href="#">Select All</a>
+                                    <div>Montag <input type="checkbox"></div>
+                                    <div>Dienstag <input type="checkbox"></div>
+                                    <div>Mittwoch <input type="checkbox"></div>
+                                    <div>Donnerstag <input type="checkbox"></div>
+                                    <div>Freitag <input type="checkbox"></div>
+                                    <div>Samstag <input type="checkbox"></div>
+                                    <div>Sonntag <input type="checkbox"></div>
+                                </span>
+                                <span class="dropdown-item">
+                                    <div>Sort by</div>
+                                    <input type="radio" id="sort-title-asc" name="search-results-order" value="30">
+                                    <label for="sort-title-asc">Description (a-z)</label><br>
+                                    <input type="radio" id="sort-title-desc" name="search-results-order" value="60">
+                                    <label for="sort-title-desc">Description (z-a)</label><br>
+                                    <input type="radio" id="sort-date-asc" name="search-results-order" value="100">
+                                    <label for="sort-date-asc">Date (ascending)</label><br>
+                                    <input type="radio" id="sort-date-desc" name="search-results-order" value="100">
+                                    <label for="sort-date-desc">Date (descending)</label>
+                                </span>
+                            </div>
+                        </div>
+
+                        <input type="text" name="search" id="search-bar" placeholder="Search something">
+
+                    </div>
+
+                    <div id="search-results">
+
+                        <section class="event-section event-editor">
+                            <div class="event-dates">
+                                <div class="date-chip" style="background:#ffadad;">Di / 2026-09-12</div>
+                                <div class="date-chip" style="background:#ffd6a5;">Sa / 2027-08-01</div>
+                                <div class="date-chip" style="background:#fdffb6;">Mi / 2026-04-12</div>
+                                <div class="date-chip" style="background:#caffbf;">Do / 2028-09-31 ~ Sa / 2028-10-03</div>
+                                <div class="date-chip" style="background:#9bf6ff;">Fr / 2026-07-12</div>
+                                <div class="date-chip" style="background:#a0c4ff;">Mi / 2026-04-12</div>
+                                <div class="date-chip" style="background:#bdb2ff;">So / 2026-09-13</div>
+                                <div class="date-chip" style="background:#ffc6ff;">Mo / 2026-03-03</div>
+                            </div>
+                            <br>
+                            <div class="date-picker-group">
+                                <input type="date" class="date-input date-input--start" value="2026-09-24" disabled>
+                                <input type="date" class="date-input date-input--end" value="2026-09-24" disabled>
                             </div>
                             <br>
                             <div class="dropdown">
-                                <button class="dropbtn">Event Type</button>
-                                <div class="dropdown-content">
-                                    <span style="background: linear-gradient(to left top, rgb(228, 255, 0), rgb(255, 255, 255));">Frei</span>
-                                    <span style="background: linear-gradient(to left top, orange, rgb(255, 255, 255));">Geburtstag</span>
-                                    <span style="background: white;">Sonstiges</span>
-                                    <span style="text-align:center; background:white;">+</span>
-                                </div>
+                                <button class="dropdown-toggle color-yellow">Frei</button>
                             </div>
-                            <textarea placeholder="Lorem ipsum" spellcheck="false"></textarea>
+                            <textarea class="event-note" placeholder="Lorem ipsum" spellcheck="false" disabled>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
                             <br>
-                            <div class="button-container">
-                                <img src="../img/add.svg" class="add"><img src="../img/notify.svg" class="notify">
+                            <div class="action-bar">
+                                <img src="../img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
+                                <input type="color" class="color-picker" value="#cc00cc" disabled>
                             </div>
-                        </div>
-                        <hr>
-                        <div class="edit-event-container">
-                            <div id="all-date-ranges-of-event">
-                                <div class="date-range" style="background:#ffadad;"><span>Di / 2026-09-12</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#ffd6a5"><span></span>Sa / 2027-08-01</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#fdffb6">M<span></span>i / 2026-04-12</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#caffbf"><span></span>Do / 2028-09-31 ~ Sa / 2028-10-03</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#9bf6ff"><span></span>Fr / 2026-07-12</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#a0c4ff"><span></span>Mi / 2026-04-12</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#bdb2ff"><span></span>So / 2026-09-13</span> <span>✖</span></div>
-                                <div class="date-range" style="background:#ffc6ff"><span></span>Mo / 2026-03-03</span> <span>✖</span></div>
-                                <div class="add-additional-date-range" style="background:#65c8ff">+</div>
-                            </div>
-                            <br>
-                            <div class="date-range-picker-container">
-                                <input type="date" class="date-picker start-date">
-                                <input type="date" class="date-picker end-date">
-                            </div>
-                            <br>
-                            <div class="date-range-picker-container">
-                                <input type="date" class="date-picker start-date" value="2026-09-24">
-                                <input type="date" class="date-picker end-date" value="2026-09-24">
-                            </div>
-                            <br>
-                            <div class="dropdown">
-                                <button class="dropbtn" style="background: linear-gradient(to left top, rgb(228, 255, 0), rgb(255, 255, 255));">Frei</button>
-                                <div class="dropdown-content">
-                                    <span style="background: linear-gradient(to left top, rgb(228, 255, 0), rgb(255, 255, 255));">Frei</span>
-                                    <span style="background: linear-gradient(to left top, orange, rgb(255, 255, 255));">Geburtstag</span>
-                                    <span style="background: #ffffff;">Sonstiges</span>
-                                    <span style="text-align:center; background:white;">+</span>
-                                </div>
-                            </div>
-                            <textarea placeholder="Lorem ipsum" spellcheck="false">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
-                            <br>
-                            <div class="button-container">
-                                <div class="position-change-btn" style="width:40px; height:40px; border:dotted 1px; cursor:pointer; border-radius:4px; transform:rotate(90deg); text-align:center; line-height:40px; box-sizing:border-box;"><</div>
-                                <div class="position-change-btn" style="width:40px; height:40px; border:dotted 1px; cursor:pointer; border-radius:4px; transform:rotate(90deg); text-align:center; line-height:40px; box-sizing:border-box;">></div>
-                                <img src="../img/save.svg" class="save"><img src="../img/delete.svg" class="delete"><img src="../img/notify.svg" class="notify"><input id="newColor" class="color-picker" type="color" value="#cc00cc">
-                            </div>
+                        </section>
+
+                    </div>
+
+                </section>
+
+                <hr>
+
+                <!-- ==================== Add new event ==================== -->
+                <section class="event-section event-creator">
+
+                    <div class="date-picker-group">
+                        <input type="date" class="date-input date-input--start" value="2026-09-24">
+                        <input type="date" class="date-input date-input--end" value="2026-09-24">
+                    </div>
+                    <br>
+                    <div class="dropdown">
+                        <button class="dropdown-toggle">Event Type</button>
+                        <div class="dropdown-menu">
+                            <span class="dropdown-item color-yellow">Frei</span>
+                            <span class="dropdown-item color-orange">Geburtstag</span>
+                            <span class="dropdown-item">Sonstiges</span>
+                            <span class="dropdown-item">+</span>
                         </div>
                     </div>
-                </div>
-                <div id="window-footer">
-                    <div id="window-history-back" class="navigation-arrows"><</div>
-                    <div id="window-search">
-                        <div id="window-search-button"> 
-                            <label for="search">search</label>
-                            <div class="search-icon" id="go-to-search"></div>
+                    <textarea class="event-note" placeholder="Lorem ipsum" spellcheck="false"></textarea>
+                    <br>
+                    <div class="action-bar">
+                        <img src="../img/add.svg" alt="Add" class="action-btn action-btn--add">
+                        <img src="../img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
+                    </div>
+
+                </section>
+
+                <hr>
+
+                <!-- ==================== Edit event ==================== -->
+                <section class="event-section event-editor">
+
+                    <div class="event-dates">
+                        <div class="date-chip" style="background:#ffadad;">Di / 2026-09-12 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#ffd6a5;">Sa / 2027-08-01 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#fdffb6;">Mi / 2026-04-12 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#caffbf;">Do / 2028-09-31 ~ Sa / 2028-10-03 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#9bf6ff;">Fr / 2026-07-12 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#a0c4ff;">Mi / 2026-04-12 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#bdb2ff;">So / 2026-09-13 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip" style="background:#ffc6ff;">Mo / 2026-03-03 <span class="date-chip-remove">&#10006;</span></div>
+                        <div class="date-chip date-chip--add">+</div>
+                    </div>
+                    <br>
+                    <div class="date-picker-group">
+                        <input type="date" class="date-input date-input--start">
+                        <input type="date" class="date-input date-input--end">
+                    </div>
+                    <br>
+                    <div class="date-picker-group">
+                        <input type="date" class="date-input date-input--start" value="2026-09-24">
+                        <input type="date" class="date-input date-input--end" value="2026-09-24">
+                    </div>
+                    <br>
+                    <div class="dropdown">
+                        <button class="dropdown-toggle color-yellow">Frei</button>
+                        <div class="dropdown-menu">
+                            <span class="dropdown-item color-yellow">Frei</span>
+                            <span class="dropdown-item color-orange">Geburtstag</span>
+                            <span class="dropdown-item">Sonstiges</span>
+                            <span class="dropdown-item">+</span>
                         </div>
                     </div>
-                    <div id="window-controls">#</div>
-                    <div id="window-history-forward" class="navigation-arrows">></div>
-                </div>
+                    <textarea class="event-note" placeholder="Lorem ipsum" spellcheck="false">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
+                    <br>
+                    <div class="action-bar">
+                        <div class="reorder-btn">&lt;</div>
+                        <div class="reorder-btn">&gt;</div>
+                        <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
+                        <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                        <img src="../img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
+                        <input type="color" class="color-picker" value="#cc00cc">
+                    </div>
+
+                </section>
+
             </div>
+        </div>
+
+        <footer id="window-footer">
+            <div id="window-history-back" class="footer-cell footer-cell--arrow">&lt;</div>
+            <div class="footer-cell footer-cell--search">
+                <button class="footer-search-button">
+                    <label for="search-bar">search</label>
+                    <span class="search-glass"></span>
+                </button>
+            </div>
+            <div class="footer-cell footer-cell--controls">#</div>
+            <div id="window-history-forward" class="footer-cell footer-cell--arrow">&gt;</div>
+        </footer>
+
+    </div>
+
 </body>
 </html>
