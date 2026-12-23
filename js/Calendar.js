@@ -320,7 +320,7 @@ class Calendar extends SharedUtilities{
                            data-raw-name="${escapeHtml(rawName)}"
                            data-displayed-name="${escapeHtml(displayName)}"${inputStyleAttr}>
                     <div class="event-type-editor-label">
-                        Background Color <input type="checkbox" class="event-type-bg-checkbox"${checkedAttr}>
+                        `+translate('Background Color')+` <input type="checkbox" class="event-type-bg-checkbox"${checkedAttr}>
                     </div>
                     <div class="action-bar">
                         <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
@@ -335,27 +335,27 @@ class Calendar extends SharedUtilities{
             <section id="settings">
 
                 <div id="language-settings" class="settings-group">
-                    <span class="settings-title">App Language:</span>
+                    <span class="settings-title">`+translate('Language')+`:</span>
                     <br>
                     <select name="language" id="language-select">
-                        <option value="en"${currentLang === 'en' ? ' selected' : ''}>English</option>
-                        <option value="de"${currentLang === 'de' ? ' selected' : ''}>German</option>
+                        <option value="en"${currentLang === 'en' ? ' selected' : ''}>`+firstCharUpperCase(translate('english'))+`</option>
+                        <option value="de"${currentLang === 'de' ? ' selected' : ''}>`+firstCharUpperCase(translate('german'))+`</option>
                     </select>
                 </div>
 
                 <hr>
 
                 <div id="event-type-settings" class="settings-group">
-                    <span class="settings-title">Event Types:</span>
+                    <span class="settings-title">`+translate('Event Types')+`:</span>
 
                     ${existingTypeEditorsHTML}
 
                     <div class="section-rule"></div>
 
                     <div class="event-type-editor event-type-editor--new" data-last-color="#cc00cc">
-                        <input type="text" class="event-type-editor-input" placeholder="New Event Type">
+                        <input type="text" class="event-type-editor-input" placeholder="`+translate('New Event Type')+`">
                         <div class="event-type-editor-label">
-                            Background Color <input type="checkbox" class="event-type-bg-checkbox">
+                            `+translate('Background Color')+` <input type="checkbox" class="event-type-bg-checkbox">
                         </div>
                         <div class="action-bar">
                             <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
@@ -410,34 +410,34 @@ class Calendar extends SharedUtilities{
 
                         <div class="dropdown-menu dropdown-menu--filter">
                             <span class="dropdown-item">
-                                Start Date <input type="date" id="search-filter-start-date" class="date-input">
+                                `+translate('Start Date')+` <input type="date" id="search-filter-start-date" class="date-input">
                             </span>
                             <span class="dropdown-item">
-                                End Date <input type="date" id="search-filter-end-date" class="date-input">
+                                `+translate('End Date')+` <input type="date" id="search-filter-end-date" class="date-input">
                             </span>
                             <span class="dropdown-item search-filter-group">
-                                <a href="#" class="search-filter-clear-all">Clear All</a> | <a href="#" class="search-filter-select-all">Select All</a>
+                                <a href="#" class="search-filter-clear-all">`+translate('Clear All')+`</a> | <a href="#" class="search-filter-select-all">`+translate('Select All')+`</a>
                                 ${eventTypeCheckboxesHTML}
                             </span>
                             <span class="dropdown-item search-filter-group">
-                                <a href="#" class="search-filter-clear-all">Clear All</a> | <a href="#" class="search-filter-select-all">Select All</a>
+                                <a href="#" class="search-filter-clear-all">`+translate('Clear All')+`</a> | <a href="#" class="search-filter-select-all">`+translate('Select All')+`</a>
                                 ${weekDayCheckboxesHTML}
                             </span>
                             <span class="dropdown-item">
-                                <div>Sort by</div>
+                                <div>`+translate('Sort by')+`</div>
                                 <input type="radio" id="sort-title-asc" name="search-results-order" value="desc-asc">
-                                <label for="sort-title-asc">Description (a-z)</label><br>
+                                <label for="sort-title-asc">`+translate('Description')+` (a-z)</label><br>
                                 <input type="radio" id="sort-title-desc" name="search-results-order" value="desc-desc">
-                                <label for="sort-title-desc">Description (z-a)</label><br>
+                                <label for="sort-title-desc">`+translate('Description')+` (z-a)</label><br>
                                 <input type="radio" id="sort-date-asc" name="search-results-order" value="date-asc" checked>
-                                <label for="sort-date-asc">Date (ascending)</label><br>
+                                <label for="sort-date-asc">`+translate('Datum')+` (`+translate('ascending')+`)</label><br>
                                 <input type="radio" id="sort-date-desc" name="search-results-order" value="date-desc">
-                                <label for="sort-date-desc">Date (descending)</label>
+                                <label for="sort-date-desc">`+translate('Datum')+` (`+translate('descending')+`)</label>
                             </span>
                         </div>
                     </div>
 
-                    <input type="text" name="search" id="search-bar" placeholder="Search something" autocomplete="off">
+                    <input type="text" name="search" id="search-bar" placeholder="`+translate('Search something')+`" autocomplete="off">
 
                 </div>
 
@@ -564,7 +564,7 @@ class Calendar extends SharedUtilities{
         });
 
         if (filteredEvents.length === 0) {
-            resultsContainer.innerHTML = `<p class="search-empty-state">No matching events found.</p>`;
+            resultsContainer.innerHTML = `<p class="search-empty-state">`+translate('No matching events found.')+`</p>`;
             return;
         }
 

@@ -190,6 +190,11 @@ hr {
     cursor: pointer;
 }
 
+.footer-cell--disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 .footer-cell--arrow {
     width: calc(100% / 3);
 }
@@ -443,8 +448,8 @@ hr {
     display: none;
     position: absolute;
     top: 40px;
-    left: 100px;
-    width: 200px;
+    left: 0;
+    width: 400px;
     z-index: 5;
 }
 
@@ -808,11 +813,6 @@ body{
 .footer-search-button .search-glass {
     top: calc(15px - 0.4rem);
     left: -1.2rem;
-}
-
-.footer-cell--disabled {
-    opacity: 0.4;
-    cursor: default;
 }
 
 /* Magnifier icon, shared by footer and any light-background variant */

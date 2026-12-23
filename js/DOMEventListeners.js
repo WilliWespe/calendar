@@ -207,15 +207,15 @@ function handleDeleteDateChip() {
 
         const chipLabel = chip.textContent.replace('✖', '').trim();
         const confirmMessage = isLastChip
-            ? `Are you sure you want to delete the date range "${chipLabel}"?\n\nThis is the last date range of this event. Deleting it will delete the entire event.`
-            : `Are you sure you want to delete the date range "${chipLabel}"?`;
+            ? `${translate('Are you sure you want to delete the date range')} "${chipLabel}"?\n\n${translate('This is the last date range of this event. Deleting it will delete the entire event')}.`
+            : `${translate('Are you sure you want to delete the date range')} "${chipLabel}"?`;
 
         if (!confirm(confirmMessage)) return;
 
         if (isLastChip) {
             const ok = await deleteEvent(eventId, false);
             if (ok) {
-                alert('This was the last date range of the event. The entire event has been deleted.');
+                alert(translate('This was the last date range of the event. The entire event has been deleted.'));
                 location.reload();
             }
         } else {
@@ -241,11 +241,11 @@ function handleSaveEventEdit() {
         const eventType = toggle?.dataset.selectedId ?? '';
 
         if (!eventDescription) {
-            alert('Event description cannot be empty.');
+            alert(translate('Event description cannot be empty.'));
             return;
         }
         if (!eventType) {
-            alert('Please select an event type.');
+            alert(translate('Please select an event type.'));
             return;
         }
 
@@ -270,7 +270,7 @@ function handleSaveEventEdit() {
         );
 
         if (dateRangeChanged && editStart > editEnd) {
-            alert('Start date must be before or equal to end date.');
+            alert(translate('Start date must be before or equal to end date.'));
             return;
         }
 
@@ -286,7 +286,7 @@ function handleSaveEventEdit() {
             if (!end) end = start;
 
             if (start > end) {
-                alert('Start date must be before or equal to end date.');
+                alert(translate('Start date must be before or equal to end date.'));
                 return;
             }
             newDateRanges.push({ start, end });
@@ -329,7 +329,7 @@ function handleDeleteEvent() {
         const eventId = section?.dataset.eventId;
         if (!eventId) return;
 
-        if (!confirm('Are you sure you want to delete this event?')) return;
+        if (!confirm(translate('Are you sure you want to delete this event?'))) return;
 
         await deleteEvent(eventId);
     });
@@ -520,14 +520,14 @@ function handleDeleteEventType() {
 
         if (usedByEvents.length > 0) {
             alert(
-                `This event type cannot be deleted because it is currently used by ${usedByEvents.length} event(s). ` +
-                `Please change the event type of those events or delete all of them first.`
+                translate(`This event type cannot be deleted because it is currently used by this many event(s):`) + ` ` + usedByEvents.length +
+                translate(`Please change the event type of those events or delete all of them first.`)
             );
             return;
         }
 
         const typeName = editor.querySelector('.event-type-editor-input')?.value.trim() || 'this event type';
-        if (!confirm(`Are you sure you want to delete "${typeName}"?`)) return;
+        if (!confirm(translate(`Are you sure you want to delete`) + ` "${typeName}"?`)) return;
 
         await deleteEventType(eventTypeId);
     });
@@ -547,7 +547,7 @@ function handleAddEventType() {
 
         const newTypeName = input.value.trim();
         if (!newTypeName) {
-            alert('Please enter a name for the new event type.');
+            alert(translate('Please enter a name for the new event type.'));
             return;
         }
 

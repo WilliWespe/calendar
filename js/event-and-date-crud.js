@@ -321,23 +321,3 @@ async function preProcessOrderings(initialOrderings = null) {
 
     return { orderings, orderingsByMM_DD };
 }
-
-/*
-/**
- * Resolves clicked cell events, sorts them based on ordering, and triggers UI rendering.
- * 
- * @param {string|Date} date - The date of the cell clicked, formatted appropriately.
- * @returns {void}
- *\/
-// On cell click (instant, no network request):
-function onCellClick(date) {
-    const events = eventsByDate.get(date) || [];
-    const mm_dd = `${String(new Date(date).getMonth() + 1).padStart(2, '0')}-${String(new Date(date).getDate()).padStart(2, '0')}`;
-    const ordering = orderingsByMM_DD.get(mm_dd) || {};
-
-    // Sort events by position
-    events.sort((a, b) => (ordering[a.event_id] || 0) - (ordering[b.event_id] || 0));
-
-    renderEvents(events);
-}
-*/
