@@ -23,6 +23,9 @@ async function initializeApp() {
     handleSaveEventType();
     handleDeleteEventType();
     handleAddEventType();
+    handleOpenSearchClick();
+    handleSearchFilterDropdownToggle();
+    handleSearchFilterControls();
 
     calendar = new Calendar();
 }

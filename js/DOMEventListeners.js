@@ -34,6 +34,9 @@ function handleEventTypeDropdownChange() {
         const item = target?.closest('.dropdown-item');
         if (!item) return;
 
+        // Ignore items inside the search filter dropdown.
+        if (item.closest('.dropdown--filter')) return;
+
         // Ignore the "+" creation button if handled separately.
         if (item.textContent?.trim() === '+') return;
 
@@ -79,6 +82,9 @@ function toggleNotification() {
     document.addEventListener('click', (e) => {
         const notifyButton = e.target.closest?.('.action-btn--notify');
         if (!notifyButton) return;
+
+        // Do not toggle notification state on read-only search results.
+        if (notifyButton.closest('.event-section--readonly')) return;
 
         const isActive = notifyButton.classList.contains('action-btn-notify-active');
         notifyButton.classList.toggle('action-btn-notify-active', !isActive);
@@ -551,5 +557,78 @@ function handleAddEventType() {
             : null;
 
         await addEventType(newTypeName, backgroundColor);
+    });
+}
+
+function handleOpenSearchClick() {
+    document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target || !calendar) return;
+
+        if (target.closest('.footer-cell--search')) {
+            calendar.openSearchWindow();
+        }
+    });
+}
+
+function handleSearchFilterDropdownToggle() {
+    document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+
+        const filterBtn = target.closest('#search-filter');
+        if (filterBtn) {
+            filterBtn.closest('.dropdown--filter')?.classList.toggle('is-open');
+            return;
+        }
+
+        // Close pinned filter menu when clicking outside of it
+        if (!target.closest('.dropdown--filter')) {
+            document.querySelectorAll('.dropdown--filter.is-open').forEach(el => {
+                el.classList.remove('is-open');
+            });
+        }
+    });
+}
+
+function handleSearchFilterControls() {
+    // Live search while typing in #search-bar
+    document.addEventListener('input', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (target?.id === 'search-bar' && calendar) {
+            calendar.updateSearchResults();
+        }
+    });
+
+    // Re-filter/re-sort on date, checkbox, or radio changes inside #search-section
+    document.addEventListener('change', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target || !calendar) return;
+
+        if (target.closest('#search-section .dropdown-menu--filter')) {
+            calendar.updateSearchResults();
+        }
+    });
+
+    // "Clear All" / "Select All" inside each filter group
+    document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target || !calendar) return;
+
+        const clearLink = target.closest('.search-filter-clear-all');
+        const selectLink = target.closest('.search-filter-select-all');
+        if (!clearLink && !selectLink) return;
+
+        e.preventDefault();
+
+        const group = target.closest('.search-filter-group');
+        if (!group) return;
+
+        const shouldCheck = Boolean(selectLink);
+        group.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.checked = shouldCheck;
+        });
+
+        calendar.updateSearchResults();
     });
 }

@@ -182,3 +182,90 @@ function buildEventTypeDropdownMenu(eventTypes) {
 
     return `<div class="dropdown-menu">\n${items.join('\n')}\n</div>`;
 }
+
+/**
+ * Computes the Levenshtein edit distance between two strings.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+function levenshteinDistance(a, b) {
+    if (a === b) return 0;
+    if (a.length === 0) return b.length;
+    if (b.length === 0) return a.length;
+
+    let prev = new Array(b.length + 1);
+    let curr = new Array(b.length + 1);
+
+    for (let j = 0; j <= b.length; j++) {
+        prev[j] = j;
+    }
+
+    for (let i = 1; i <= a.length; i++) {
+        curr[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            curr[j] = Math.min(
+                prev[j] + 1,        // deletion
+                curr[j - 1] + 1,    // insertion
+                prev[j - 1] + cost  // substitution
+            );
+        }
+        [prev, curr] = [curr, prev];
+    }
+
+    return prev[b.length];
+}
+
+/**
+ * Checks whether a single normalized query token fuzzy-matches a target text
+ * via exact substring match or adaptive Levenshtein distance on words/prefixes.
+ * @param {string} token - lowercased query word
+ * @param {string} text
+ * @returns {boolean}
+ */
+function fuzzyMatchToken(token, text) {
+    if (!text) return false;
+    const normalizedText = String(text).toLowerCase();
+
+    // Fast path: exact substring match (covers prefixes and short terms)
+    if (normalizedText.includes(token)) return true;
+
+    const len = token.length;
+    if (len <= 2) return false;
+
+    const maxDist = len <= 4 ? 1 : len <= 7 ? 2 : Math.floor(len / 3);
+    const words = normalizedText.split(/[\s,.;:!?()\-_/\\|]+/).filter(Boolean);
+
+    for (const word of words) {
+        if (Math.abs(word.length - len) <= maxDist && levenshteinDistance(token, word) <= maxDist) {
+            return true;
+        }
+        // Prefix fuzzy match so typos still match while typing longer words
+        if (word.length > len) {
+            if (levenshteinDistance(token, word.slice(0, len)) <= maxDist) {
+                return true;
+            }
+            if (levenshteinDistance(token, word.slice(0, len + 1)) <= maxDist) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Matches a multi-word search query against an array of searchable text fields.
+ * Every query token must match at least one field.
+ * @param {string} query
+ * @param {string[]} fields
+ * @returns {boolean}
+ */
+function fuzzyMatchFields(query, fields) {
+    const tokens = String(query ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return true;
+
+    const uniqueFields = [...new Set(fields.filter(Boolean))];
+    return tokens.every(token => uniqueFields.some(field => fuzzyMatchToken(token, field)));
+}

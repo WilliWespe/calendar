@@ -473,6 +473,27 @@ hr {
     box-sizing: border-box;
 }
 
+.dropdown--filter.is-open .dropdown-menu--filter {
+    display: block;
+}
+
+.dropdown-menu--filter {
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.event-section--readonly .dropdown-toggle,
+.event-section--readonly .action-btn--notify,
+.event-section--readonly .color-picker {
+    cursor: default;
+}
+
+.search-empty-state {
+    margin: 20px 7vw;
+    font-size: 18px;
+    color: #555;
+}
+
 /* ============================================================
    Text controls (shared typography)
    ============================================================ */
