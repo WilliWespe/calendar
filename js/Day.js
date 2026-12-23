@@ -57,4 +57,16 @@ class Day extends SharedUtilities{
     setEventPosition(eventID, position){
         this.eventPositions.set(eventID, position);
     }
+
+    getEventPosition(eventID) {
+        return this.eventPositions.get(eventID);
+    }
+
+    getOrderedEvents() {
+        return [...this.events.values()].sort((a, b) => {
+            const posA = this.eventPositions.has(a.getID()) ? Number(this.eventPositions.get(a.getID())) : Number.MAX_SAFE_INTEGER;
+            const posB = this.eventPositions.has(b.getID()) ? Number(this.eventPositions.get(b.getID())) : Number.MAX_SAFE_INTEGER;
+            return posA - posB;
+        });
+    }
 }

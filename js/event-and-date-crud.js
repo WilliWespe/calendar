@@ -28,40 +28,38 @@ async function apiRequest(payload, reload = true, returnData = false) {
             url: 'php/routing.php',
             type: 'POST',
             data: payload,
-            // Wenn returnData true ist, erwarten wir JSON vom Server
-            dataType: returnData ? 'json' : undefined 
+            dataType: returnData ? 'json' : undefined
         });
 
-        // Wir speichern die Daten, falls sie angefordert wurden
         responseData = response;
-
     } catch (xhr) {
         console.error("Server returned an error:", xhr.status, xhr.responseText);
+        if (!returnData && xhr.responseText) {
+            alert(xhr.responseText);
+        }
         success = false;
     }
 
-    // Erst die Seite neu laden (falls gewünscht und erfolgreich)
     if (reload && success) {
         location.reload();
     }
 
-    // Nur Daten zurückgeben, wenn explizit gefordert und der Request erfolgreich war
-    if (returnData && success) {
-        return responseData;
+    if (returnData) {
+        return success ? responseData : null;
     }
-    
-    // Standardverhalten für alte Aufrufe: gibt nichts (undefined) zurück
+
+    return success;
 }
 
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
-async function addEvent(event) {
-    await apiRequest({
+async function addEvent(event, reload = true) {
+    return await apiRequest({
         action: "addEvent",
         eventData: event.eventData,
         eventDateRanges: event.eventDateRanges
-    }, reload=true);
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -72,11 +70,11 @@ async function addEvent(event) {
  * @param {string} eventId - The UUID of the event to delete.
  * @returns {Promise<void>}
  */
-async function deleteEvent(eventId) {
-    await apiRequest({
+async function deleteEvent(eventId, reload = true) {
+    return await apiRequest({
         action: "deleteEvent",
         eventId: eventId
-    });
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -91,9 +89,8 @@ async function deleteEvent(eventId) {
  * @param {number|boolean} includeEventInMail - 1/true or 0/false.
  * @returns {Promise<void>}
  */
-async function editEvent(eventId, eventDescription, eventType, eventDotColor = null, includeEventInMail = 1) {
-
-    await apiRequest({
+async function editEvent(eventId, eventDescription, eventType, eventDotColor = null, includeEventInMail = 1, reload = true) {
+    return await apiRequest({
         action: "editEvent",
         eventId: eventId,
         eventData: {
@@ -102,7 +99,7 @@ async function editEvent(eventId, eventDescription, eventType, eventDotColor = n
             event_dot_color: eventDotColor,
             include_event_in_mail: includeEventInMail ? 1 : 0
         }
-    });
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -115,13 +112,13 @@ async function editEvent(eventId, eventDescription, eventType, eventDotColor = n
  * @param {string|null} [endDate=null] - The end date (YYYY-MM-DD format). Leave null for a single day.
  * @returns {Promise<void>}
  */
-async function addDateRangeToEvent(eventId, startDate, endDate = null) {
-    await apiRequest({
-        action: "addDateToEvent", // Maps to the existing PHP function name
+async function addDateRangeToEvent(eventId, startDate, endDate = null, reload = true) {
+    return await apiRequest({
+        action: "addDateToEvent",
         eventId: eventId,
         startDate: startDate,
         endDate: endDate
-    });
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -135,14 +132,14 @@ async function addDateRangeToEvent(eventId, startDate, endDate = null) {
  * @param {string} endDate - The new end date (YYYY-MM-DD format).
  * @returns {Promise<void>}
  */
-async function editEventDateRange(rangeId, eventId, startDate, endDate) {
-    await apiRequest({
+async function editEventDateRange(rangeId, eventId, startDate, endDate, reload = true) {
+    return await apiRequest({
         action: "editEventDateRange",
         rangeId: rangeId,
         eventId: eventId,
         startDate: startDate,
         endDate: endDate
-    });
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -154,12 +151,12 @@ async function editEventDateRange(rangeId, eventId, startDate, endDate) {
  * @param {string} eventId - The UUID of the parent event.
  * @returns {Promise<void>}
  */
-async function deleteEventDateRange(rangeId, eventId) {
-    await apiRequest({
+async function deleteEventDateRange(rangeId, eventId, reload = true) {
+    return await apiRequest({
         action: "deleteEventDateRange",
         rangeId: rangeId,
         eventId: eventId
-    });
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -171,13 +168,12 @@ async function deleteEventDateRange(rangeId, eventId) {
  * @param {string|null} [eventBackgroundColor=null] - The hex color code (without #) for the background, or null.
  * @returns {Promise<void>}
  */
-async function addEventType(eventType, eventBackgroundColor = null) {
-    await apiRequest({
+async function addEventType(eventType, eventBackgroundColor = null, reload = true) {
+    return await apiRequest({
         action: "addEventType",
         eventType: eventType,
         eventBackgroundColor: eventBackgroundColor
-    });
-    
+    }, reload);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -192,13 +188,13 @@ async function addEventType(eventType, eventBackgroundColor = null) {
  * @returns {Promise<void>}
  */
 async function changeEventPosition(eventId, month, day, change) {
-    await apiRequest({
+    return await apiRequest({
         action: "changeEventPosition",
         eventId: eventId,
         month: month,
         day: day,
         change: change
-    }, reload = false);
+    }, false);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */

@@ -121,25 +121,64 @@ function escapeHtml(value) {
 }
 
 /**
+ * Parses a "YYYY-MM-DD" string into a local Date at midnight (avoids UTC offset shifts).
+ * @param {string|Date} dateValue
+ * @returns {Date}
+ */
+function parseLocalDate(dateValue) {
+    if (dateValue instanceof Date) {
+        return new Date(dateValue.getFullYear(), dateValue.getMonth(), dateValue.getDate());
+    }
+    const [year, month, day] = String(dateValue).split('-').map(Number);
+    return new Date(year, month - 1, day);
+}
+
+/**
+ * Returns the translated 2-letter capitalized weekday abbreviation (e.g. "Di", "Mo").
+ * @param {Date} date
+ * @returns {string}
+ */
+function getShortWeekday(date) {
+    const weekDayString = translate(arrWeekDays[date.getDay()]);
+    return firstCharUpperCase(weekDayString.slice(0, 2));
+}
+
+/**
+ * Formats a DateRange for display inside a date chip:
+ * Single day: "Di / 2026-09-12"
+ * Multi-day:  "Do / 2028-09-31 ~ Sa / 2028-10-03"
+ * @param {DateRange} dateRange
+ * @returns {string}
+ */
+function formatDateRangeChipLabel(dateRange) {
+    const startPart = `${getShortWeekday(dateRange.getStartDate())} / ${dateRange.getStartDateString()}`;
+    if (dateRange.isSingleDay()) {
+        return startPart;
+    }
+    const endPart = `${getShortWeekday(dateRange.getEndDate())} / ${dateRange.getEndDateString()}`;
+    return `${startPart} ~ ${endPart}`;
+}
+
+/**
  * Builds the `<div class="dropdown-menu">` HTML from an `eventTypes` Map.
  * @param {Map<string, { id?: string, type: string, backgroundColor: string | null }>} eventTypes
  * @returns {string}
  */
 function buildEventTypeDropdownMenu(eventTypes) {
-  const items = [];
+    const items = [];
 
-  for (const [key, entry] of eventTypes.entries()) {
-    const id = entry?.id ?? key;
-    const hex = normalizeHex(entry?.backgroundColor);
-    const styleAttr = hex ? ` style="background: linear-gradient(to left top, ${hex}, #fff);"` : '';
-    const label = firstCharUpperCase(translate(escapeHtml(entry?.type ?? '')));
+    for (const [key, entry] of eventTypes.entries()) {
+        const id = entry?.id ?? key;
+        const hex = normalizeHex(entry?.backgroundColor);
+        const styleAttr = hex ? ` style="background: linear-gradient(to left top, ${hex}, #fff);"` : '';
+        const label = escapeHtml(firstCharUpperCase(translate(entry?.type ?? '')));
 
-    items.push(
-      `    <span class="dropdown-item" id="${escapeHtml(id)}"${styleAttr}>${label}</span>`
-    );
-  }
+        items.push(
+            `    <span class="dropdown-item" data-type-id="${escapeHtml(id)}"${styleAttr}>${label}</span>`
+        );
+    }
 
-  items.push('    <span class="dropdown-item">+</span>');
+    items.push('    <span class="dropdown-item">+</span>');
 
-  return `<div class="dropdown-menu">\n${items.join('\n')}\n</div>`;
+    return `<div class="dropdown-menu">\n${items.join('\n')}\n</div>`;
 }

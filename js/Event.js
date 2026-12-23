@@ -29,6 +29,14 @@ class Event{
         return this.dateRanges;
     }
 
+    getDescription() {
+        return this.description;
+    }
+
+    getIncludeEventInMail() {
+        return Boolean(Number(this.include_event_in_mail));
+    }
+
     getAllDates(){
         let allDates = new Set();
         for (let [dateRangeID, dateRangeObject] of this.dateRanges) {

@@ -10,3 +10,16 @@ let dictionary = {};
 
 let fallBackFreeBackgroundColor = 'e4ff00';
 let defaultBackgroundColor = 'ffffff';
+
+const DATE_CHIP_COLORS = [
+    '#fdffb6',
+    '#caffbf',
+    '#9bf6ff',
+    '#a0c4ff',
+    '#ffadad',
+    '#ffd6a5',
+    '#bdb2ff',
+    '#ffc6ff'
+];
+
+let calendar = null;

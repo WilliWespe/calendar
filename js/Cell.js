@@ -140,34 +140,139 @@ class Cell {
         );
     }
 
-    getWindowContent(eventTypes){
+    getWindowContent(eventTypes) {
+        const defaultDateToPick =
+            this.day.getYear() + "-" +
+            prependZeros(this.day.getMonthNumber(), 2) + "-" +
+            prependZeros(this.day.getDayNumber(), 2);
 
-        console.log(eventTypes);
+        const eventTypeDropdownMenu = buildEventTypeDropdownMenu(eventTypes);
 
-        const defaultDateToPick = this.day.getYear() + "-" + prependZeros(this.day.getMonthNumber(), 2) + "-" + prependZeros(this.day.getDayNumber(), 2);
+        let html = `
+            <section class="event-section event-creator">
 
-        const eventTypeDropDownItemsNewEvent = buildEventTypeDropdownMenu(eventTypes);
+                <div class="date-picker-group">
+                    <input type="date" class="date-input date-input--start" value="${defaultDateToPick}">
+                    <input type="date" class="date-input date-input--end" value="${defaultDateToPick}">
+                </div>
+                <br>
+                <div class="dropdown">
+                    <button class="dropdown-toggle">Event Type</button>
+                    ${eventTypeDropdownMenu}
+                </div>
+                <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false"></textarea>
+                <br>
+                <div class="action-bar">
+                    <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
+                    <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify action-btn-notify-active">
+                </div>
+
+            </section>
+        `;
+
+        const orderedEvents = this.day.getOrderedEvents();
+
+        if (orderedEvents.length > 0) {
+            const eventEditorsHTML = orderedEvents
+                .map(eventObj => this.buildEventEditorHTML(eventObj, eventTypeDropdownMenu))
+                .join('\n<hr class="event-editor-divider">\n');
+
+            html += `
+                <hr>
+                <div class="event-editors-list" data-month="${this.day.getMonthNumber()}" data-day="${this.day.getDayNumber()}">
+                    ${eventEditorsHTML}
+                </div>
+            `;
+        }
+
+        return html;
+    }
+
+    buildEventEditorHTML(eventObj, eventTypeDropdownMenu) {
+        const eventId = escapeHtml(eventObj.getID());
+        const eventType = eventObj.getType();
+        const eventTypeId = escapeHtml(eventType?.getID() ?? '');
+        const eventTypeLabel = escapeHtml(firstCharUpperCase(translate(eventType?.getType() ?? '')));
+        const eventTypeBgHex = normalizeHex(eventType?.getBackgroundColor());
+        const toggleStyleAttr = eventTypeBgHex
+            ? ` style="background: linear-gradient(to left top, ${eventTypeBgHex}, #fff);"`
+            : '';
+
+        const rawDotColor = eventObj.getDotColor() ?? '';
+        const dotColorHex = normalizeHex(rawDotColor) ?? '#cc00cc';
+        const colorPickerHTML = eventTypeBgHex
+            ? ''
+            : `<input type="color" class="color-picker" value="${dotColorHex}">`;
+
+        const notifyClass = eventObj.getIncludeEventInMail()
+            ? 'action-btn-notify-active'
+            : 'action-btn-notify-inactive';
+
+        // Sort date ranges chronologically and select the one matching the clicked day (or the first)
+        const sortedRanges = [...eventObj.getAllDateRanges().values()].sort((a, b) =>
+            a.getStartDateString().localeCompare(b.getStartDateString())
+        );
+
+        const activeRange =
+            sortedRanges.find(r => r.containsMonthDay(this.day.getMonthIndex(), this.day.getDayNumber())) ??
+            sortedRanges[0];
+
+        const chipsHTML = sortedRanges.map((range, index) => {
+            const bgColor = DATE_CHIP_COLORS[Math.floor(Math.random()*DATE_CHIP_COLORS.length)];
+            const isSelected = activeRange && range.getID() === activeRange.getID();
+            const selectedClass = isSelected ? ' date-chip--selected' : '';
+            const label = escapeHtml(formatDateRangeChipLabel(range));
+
+            return `
+                <div class="date-chip${selectedClass}"
+                     style="background:${bgColor};"
+                     data-range-id="${escapeHtml(range.getID())}"
+                     data-start-date="${escapeHtml(range.getStartDateString())}"
+                     data-end-date="${escapeHtml(range.getEndDateString())}">
+                    ${label} <span class="date-chip-remove">&#10006;</span>
+                </div>
+            `;
+        }).join('');
+
+        const activeRangeId = escapeHtml(activeRange?.getID() ?? '');
+        const activeStart = escapeHtml(activeRange?.getStartDateString() ?? '');
+        const activeEnd = escapeHtml(activeRange?.getEndDateString() ?? '');
 
         return `
-                <section class="event-section event-creator">
+            <section class="event-section event-editor"
+                     data-event-id="${eventId}"
+                     data-dot-color="${escapeHtml(rawDotColor)}">
 
-                    <div class="date-picker-group">
-                        <input type="date" class="date-input date-input--start" value="`+defaultDateToPick+`">
-                        <input type="date" class="date-input date-input--end" value="`+defaultDateToPick+`">
-                    </div>
-                    <br>
-                    <div class="dropdown">
-                        <button class="dropdown-toggle">Event Type</button>
-                        ${eventTypeDropDownItemsNewEvent}
-                    </div>
-                    <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false"></textarea>
-                    <br>
-                    <div class="action-bar">
-                        <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
-                        <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify action-btn-notify-active">
-                    </div>
+                <div class="event-dates">
+                    ${chipsHTML}
+                    <div class="date-chip date-chip--add">+</div>
+                </div>
+                <br>
+                <div class="new-date-picker-container"></div>
+                <div class="date-picker-group date-picker-group--edit"
+                     data-range-id="${activeRangeId}"
+                     data-original-start="${activeStart}"
+                     data-original-end="${activeEnd}">
+                    <input type="date" class="date-input date-input--start" value="${activeStart}">
+                    <input type="date" class="date-input date-input--end" value="${activeEnd}">
+                </div>
+                <br>
+                <div class="dropdown">
+                    <button class="dropdown-toggle" data-selected-id="${eventTypeId}"${toggleStyleAttr}>${eventTypeLabel}</button>
+                    ${eventTypeDropdownMenu}
+                </div>
+                <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false">${escapeHtml(eventObj.getDescription())}</textarea>
+                <br>
+                <div class="action-bar">
+                    <div class="reorder-btn reorder-btn--up" data-change="-1">&lt;</div>
+                    <div class="reorder-btn reorder-btn--down" data-change="1">&gt;</div>
+                    <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
+                    <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                    <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify ${notifyClass}">
+                    ${colorPickerHTML}
+                </div>
 
-                </section>
+            </section>
         `;
     }
 

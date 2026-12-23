@@ -1,4 +1,3 @@
-// 1. Define an execution function
 async function initializeApp() {
 
     let languageSettings = await loadLanguageSettings();
@@ -11,8 +10,12 @@ async function initializeApp() {
     handleEventTypeDropdownChange();
     toggleNotification();
     addEventClickListener();
+    handleDateChipClick();
+    handleAddDateRangeToggle();
+    handleDeleteDateChip();
+    handleSaveEventEdit();
+    handleDeleteEvent();
+    handleReorderEvent();
 
-    new Calendar();
-
+    calendar = new Calendar();
 }
-        

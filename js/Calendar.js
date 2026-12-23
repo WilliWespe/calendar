@@ -193,14 +193,15 @@ class Calendar extends SharedUtilities{
         }
     }
 
-    applyOrderingToEventsPerDay(){
+    applyOrderingToEventsPerDay() {
+        for (let dayObject of this.days.values()) {
+            dayObject.eventPositions.clear();
+        }
 
-        for(let [MMDD, eventIDsAndPosition] of this.db_data_orderings_by_mm_dd){
-
-            for(let [eventID, position] of Object.entries(eventIDsAndPosition)){
-
+        for (let [MMDD, eventIDsAndPosition] of this.db_data_orderings_by_mm_dd) {
+            for (let [eventID, position] of Object.entries(eventIDsAndPosition)) {
                 let dayObject = this.getDayByMMDD(MMDD);
-                if(isNotEmpty(dayObject)){
+                if (isNotEmpty(dayObject)) {
                     dayObject.setEventPosition(eventID, position);
                 }
             }
@@ -249,13 +250,27 @@ class Calendar extends SharedUtilities{
 		todayCellDOMElement.scrollIntoView({ behavior: "instant", block: scrollMode, inline: "nearest" });
     }
 
+    async openWindowForCell(cell) {
+        if (!cell || !cell.getDay()) return;
+
+        await this.refreshOrderingToEventsPerDay();
+        const windowTitle = cell.getWindowTitle();
+        const windowContent = cell.getWindowContent(this.eventTypes);
+        this.window.render(windowTitle, windowContent);
+    }
+
+    async openWindowForDate(dateString) {
+        if (!dateString) return;
+
+        const date = parseLocalDate(dateString);
+        const cell = this.getCell(this.constructDayID(date));
+        await this.openWindowForCell(cell);
+    }
+
     async handleClickEvents(event) {
         if (event.target.classList.contains('day-cell')) {
-            await this.refreshOrderingToEventsPerDay();
-            let cell = this.getCell(event.target.id);
-            let windowTitle = cell.getWindowTitle();
-            let windowContent = cell.getWindowContent(this.eventTypes);
-            this.window.render(windowTitle, windowContent);
+            const cell = this.getCell(event.target.id);
+            await this.openWindowForCell(cell);
         }
     }
     
@@ -275,12 +290,10 @@ class Calendar extends SharedUtilities{
         return this.cells.get(cellID.replace("cell-", ""));
     }
 
-    getDayByMMDD(MMDD){
+    getDayByMMDD(MMDD) {
         let [MM, DD] = MMDD.split('-').map(Number);
-        let month = this.months.get(MM - 1);      // Month IDs are 0-based
-        return month ? month.days.get(DD) : undefined;
+        return this.days.get(`${MM - 1}-${DD}`);
     }
-
     
 }
 
