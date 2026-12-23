@@ -5,3 +5,4 @@ tmp/
 .DS_Store
 .vscode/
 footer.php
+.gitignore
