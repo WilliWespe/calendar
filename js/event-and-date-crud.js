@@ -56,40 +56,12 @@ async function apiRequest(payload, reload = true, returnData = false) {
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
-/**
- * Creates new events using hardcoded mockup data and sends them to the server.
- * Iterates through a predefined list of events and date ranges, sending an AJAX POST request for each.
- * 
- * @returns {Promise<void>}
- */
-async function addEvent() {
-
-    var event_type_stuff = "a19d7430-c8c2-11f1-bf3b-4c796e9137c8";
-    var event_type_birthday = "9a1fb941-c8c2-11f1-bf3b-4c796e9137c8";
-    var event_type_free = "b13a1901-c8c2-11f1-bf3b-4c796e9137c8";
-
-    var mockupDataAddEventList = [
-        {
-            eventData: {
-                event_description: "Das ist ein Test",
-                event_type: event_type_stuff,
-                event_dot_color: "00ff00",
-                include_event_in_mail: 1
-            },
-            eventDateRanges: [
-                { start: '2028-01-01', end: '2028-01-01' }
-            ]
-        }
-    ];
-
-    for (let i = 0; i < mockupDataAddEventList.length; i++) {
-        let currentItem = mockupDataAddEventList[i];
-        await apiRequest({
-            action: "addEvent",
-            eventData: currentItem.eventData,
-            eventDateRanges: currentItem.eventDateRanges
-        }, reload=true);
-    }
+async function addEvent(event) {
+    await apiRequest({
+        action: "addEvent",
+        eventData: event.eventData,
+        eventDateRanges: event.eventDateRanges
+    }, reload=true);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */

@@ -37,6 +37,7 @@ require_once __DIR__ . '/php/helper-functions.php';
     <script src="js/init.js"></script>
     <script src="js/translate.js"></script>
     <script src="js/helper-functions.js"></script>
+    <script src="js/DOMEventListeners.js"></script>    
 </head>
 
 <script>

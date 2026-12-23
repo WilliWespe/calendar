@@ -49,8 +49,8 @@
                             <input type="text" class="event-type-editor-input color-yellow" placeholder="Frei" value="Frei">
                             <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
                             <div class="action-bar">
-                                <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
-                                <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                                <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
+                                <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
                                 <input type="color" class="color-picker" value="#cc00cc">
                             </div>
                         </div>
@@ -61,8 +61,8 @@
                             <input type="text" class="event-type-editor-input color-orange" placeholder="Geburtstag" value="Geburtstag">
                             <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
                             <div class="action-bar">
-                                <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
-                                <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                                <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
+                                <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
                                 <input type="color" class="color-picker" value="#cc00cc">
                             </div>
                         </div>
@@ -73,8 +73,8 @@
                             <input type="text" class="event-type-editor-input" placeholder="Sonstiges" value="Sonstiges">
                             <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
                             <div class="action-bar">
-                                <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
-                                <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                                <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
+                                <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
                             </div>
                         </div>
 
@@ -84,7 +84,7 @@
                             <input type="text" class="event-type-editor-input" placeholder="New Event Type">
                             <div class="event-type-editor-label">Background Color <input type="checkbox"></div>
                             <div class="action-bar">
-                                <img src="../img/add.svg" alt="Add" class="action-btn action-btn--add">
+                                <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
                                 <input type="color" class="color-picker" value="#cc00cc">
                             </div>
                         </div>
@@ -166,10 +166,10 @@
                             <div class="dropdown">
                                 <button class="dropdown-toggle color-yellow">Frei</button>
                             </div>
-                            <textarea class="event-note" placeholder="Lorem ipsum" spellcheck="false" disabled>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
+                            <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false" disabled>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
                             <br>
                             <div class="action-bar">
-                                <img src="../img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
+                                <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
                                 <input type="color" class="color-picker" value="#cc00cc" disabled>
                             </div>
                         </section>
@@ -191,17 +191,17 @@
                     <div class="dropdown">
                         <button class="dropdown-toggle">Event Type</button>
                         <div class="dropdown-menu">
-                            <span class="dropdown-item color-yellow">Frei</span>
-                            <span class="dropdown-item color-orange">Geburtstag</span>
-                            <span class="dropdown-item">Sonstiges</span>
+                            <span class="dropdown-item color-yellow" id="some_UUID">Frei</span>
+                            <span class="dropdown-item color-orange" id="some_UUID">Geburtstag</span>
+                            <span class="dropdown-item" id="some_UUID">Sonstiges</span>
                             <span class="dropdown-item">+</span>
                         </div>
                     </div>
-                    <textarea class="event-note" placeholder="Lorem ipsum" spellcheck="false"></textarea>
+                    <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false"></textarea>
                     <br>
                     <div class="action-bar">
-                        <img src="../img/add.svg" alt="Add" class="action-btn action-btn--add">
-                        <img src="../img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
+                        <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
+                        <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
                     </div>
 
                 </section>
@@ -242,14 +242,14 @@
                             <span class="dropdown-item">+</span>
                         </div>
                     </div>
-                    <textarea class="event-note" placeholder="Lorem ipsum" spellcheck="false">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
+                    <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false">Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</textarea>
                     <br>
                     <div class="action-bar">
                         <div class="reorder-btn">&lt;</div>
                         <div class="reorder-btn">&gt;</div>
-                        <img src="../img/save.svg" alt="Save" class="action-btn action-btn--save">
-                        <img src="../img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
-                        <img src="../img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
+                        <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
+                        <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
+                        <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify">
                         <input type="color" class="color-picker" value="#cc00cc">
                     </div>
 

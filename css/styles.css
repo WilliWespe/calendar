@@ -113,6 +113,7 @@ hr {
     background: #fff;
     font-size: 25px;
     box-sizing: border-box;
+	z-index:10;
 }
 
 #window-header,
@@ -476,7 +477,7 @@ hr {
    Text controls (shared typography)
    ============================================================ */
 
-.event-note,
+.event-description,
 .date-input,
 .dropdown-toggle,
 .event-type-editor-input {
@@ -515,13 +516,13 @@ hr {
     color: rgba(0, 0, 0, 0.3);
 }
 
-.event-note {
+.event-description {
     width: 400px;
     max-height: 125px;
     field-sizing: content;
 }
 
-#window-body .event-note,
+#window-body .event-description,
 .date-input {
     border-top: 1px solid #000;
     border-bottom: 1px solid #000;
@@ -569,7 +570,7 @@ hr {
 .date-picker-group,
 .dropdown,
 .color-picker,
-.event-note,
+.event-description,
 .reorder-btn,
 .action-bar .action-btn:first-of-type {
     margin: 10px 0 0 10px;
@@ -632,8 +633,15 @@ hr {
 
 .action-btn--notify {
     border: solid 2px;
-    color: green;
     box-sizing: border-box;
+}
+
+.action-btn-notify-active{
+	color:green;
+}
+
+.action-btn-notify-inactive{
+	color:red;
 }
 
 .color-picker {
@@ -743,10 +751,10 @@ body{
  ============================================================ */
 
 #window {
-    top: 25vh;
+    top: 0;
     left: 0;
     width: 100vw;
-    height: 75vh;
+    height: 100vh;
     font-size: 55px;
 }
 
@@ -893,7 +901,7 @@ body{
    Text controls (shared typography)
    ============================================================ */
 
-.event-note,
+.event-description,
 .date-input,
 .dropdown-toggle,
 .event-type-editor-input {
@@ -911,7 +919,7 @@ body{
 }
 
 
-.event-note {
+.event-description {
     width: 50vw;
 	min-height:60px;
     max-height: 125px;

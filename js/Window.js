@@ -14,13 +14,30 @@ class Window{
         // 1. Create the HTML string without the inline onclick attribute
         const windowHtml = `
             <div id="${this.id}">
-                <div id="window-header">
+
+                <header id="window-header">
+                    <div id="window-close">&#10006;</div>
                     <div id="window-title">${windowTitle}</div>
-                    <div id="window-close">✖</div>
+                </header>
+
+                <div id="window-body">
+                    <div id="window-content">
+                        ${windowContent}
+                    </div>
                 </div>
-                <div id="window-content-box">
-                    <div id="window-content">${windowContent}</div>
-                </div>
+
+                <footer id="window-footer">
+                    <div id="window-history-back" class="footer-cell footer-cell--arrow">&lt;</div>
+                    <div class="footer-cell footer-cell--search">
+                        <button class="footer-search-button">
+                            <label for="search-bar">search</label>
+                            <span class="search-glass"></span>
+                        </button>
+                    </div>
+                    <div class="footer-cell footer-cell--controls">#</div>
+                    <div id="window-history-forward" class="footer-cell footer-cell--arrow">&gt;</div>
+                </footer>
+
             </div>
         `;
 

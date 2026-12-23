@@ -95,3 +95,51 @@ function prependZeros(str, n){
     }
     return str;
 }
+
+/**
+ * Normalizes a hex color string (with or without leading '#') into CSS hex format.
+ * @param {string | null | undefined} hex
+ * @returns {string | null}
+ */
+function normalizeHex(hex) {
+  if (!hex) return null;
+  const trimmed = hex.trim().replace(/^#/, '');
+  return /^[0-9a-fA-F]{3,8}$/.test(trimmed) ? `#${trimmed}` : null;
+}
+
+/**
+ * Escapes text for safe HTML interpolation.
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+/**
+ * Builds the `<div class="dropdown-menu">` HTML from an `eventTypes` Map.
+ * @param {Map<string, { id?: string, type: string, backgroundColor: string | null }>} eventTypes
+ * @returns {string}
+ */
+function buildEventTypeDropdownMenu(eventTypes) {
+  const items = [];
+
+  for (const [key, entry] of eventTypes.entries()) {
+    const id = entry?.id ?? key;
+    const hex = normalizeHex(entry?.backgroundColor);
+    const styleAttr = hex ? ` style="background: linear-gradient(to left top, ${hex}, #fff);"` : '';
+    const label = firstCharUpperCase(translate(escapeHtml(entry?.type ?? '')));
+
+    items.push(
+      `    <span class="dropdown-item" id="${escapeHtml(id)}"${styleAttr}>${label}</span>`
+    );
+  }
+
+  items.push('    <span class="dropdown-item">+</span>');
+
+  return `<div class="dropdown-menu">\n${items.join('\n')}\n</div>`;
+}

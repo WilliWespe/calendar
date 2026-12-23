@@ -140,19 +140,34 @@ class Cell {
         );
     }
 
-    getWindowContent(){
+    getWindowContent(eventTypes){
 
-        let defaultDateToPick = this.day.getYear() + "-" + prependZeros(this.day.getMonthNumber(), 2) + "-" + prependZeros(this.day.getDayNumber(), 2);
+        console.log(eventTypes);
 
-        console.log(defaultDateToPick);
+        const defaultDateToPick = this.day.getYear() + "-" + prependZeros(this.day.getMonthNumber(), 2) + "-" + prependZeros(this.day.getDayNumber(), 2);
+
+        const eventTypeDropDownItemsNewEvent = buildEventTypeDropdownMenu(eventTypes);
 
         return `
-                <div class="add-new-event-container">
-                    <input type="date" value="`+defaultDateToPick+`"></input>
-                    <textarea placeholder="Lorem ipsum"></textarea>
-                </div>
-                <br>
-                <hr>
+                <section class="event-section event-creator">
+
+                    <div class="date-picker-group">
+                        <input type="date" class="date-input date-input--start" value="`+defaultDateToPick+`">
+                        <input type="date" class="date-input date-input--end" value="`+defaultDateToPick+`">
+                    </div>
+                    <br>
+                    <div class="dropdown">
+                        <button class="dropdown-toggle">Event Type</button>
+                        ${eventTypeDropDownItemsNewEvent}
+                    </div>
+                    <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false"></textarea>
+                    <br>
+                    <div class="action-bar">
+                        <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
+                        <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify action-btn-notify-active">
+                    </div>
+
+                </section>
         `;
     }
 
