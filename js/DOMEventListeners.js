@@ -520,7 +520,7 @@ function handleDeleteEventType() {
 
         if (usedByEvents.length > 0) {
             alert(
-                translate(`This event type cannot be deleted because it is currently used by this many event(s):`) + ` ` + usedByEvents.length +
+                translate(`This event type cannot be deleted because it is currently used by this many event(s): `) + usedByEvents.length + `. ` +
                 translate(`Please change the event type of those events or delete all of them first.`)
             );
             return;
