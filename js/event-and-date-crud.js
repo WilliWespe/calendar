@@ -176,6 +176,33 @@ async function addEventType(eventType, eventBackgroundColor = null, reload = tru
     }, reload);
 }
 
+async function editEventType(eventTypeId, eventType, eventBackgroundColor = null, reload = true) {
+    return await apiRequest({
+        action: "editEventType",
+        eventTypeId: eventTypeId,
+        eventType: eventType,
+        eventBackgroundColor: eventBackgroundColor
+    }, reload);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
+async function deleteEventType(eventTypeId, reload = true) {
+    return await apiRequest({
+        action: "deleteEventType",
+        eventTypeId: eventTypeId
+    }, reload);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
+async function updateLanguage(language) {
+    return await apiRequest({
+        action: "updateLanguage",
+        language: language
+    }, false);
+}
+
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**

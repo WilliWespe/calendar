@@ -377,3 +377,179 @@ function handleReorderEvent() {
         }
     });
 }
+
+function handleOpenSettingsClick() {
+    document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target || !calendar) return;
+
+        const controlsBtn = target.closest('.footer-cell--controls');
+        const dropdownItem = target.closest('.dropdown-item');
+        const isAddTypeItem = dropdownItem && dropdownItem.textContent?.trim() === '+';
+
+        if (controlsBtn || isAddTypeItem) {
+            calendar.openSettingsWindow();
+        }
+    });
+}
+
+function handleLanguageChange() {
+    document.addEventListener('change', async (e) => {
+        const select = e.target instanceof Element ? e.target.closest('#language-select') : null;
+        if (!select) return;
+
+        const newLanguage = select.value;
+        const ok = await updateLanguage(newLanguage);
+        if (ok) {
+            pendingLanguage = newLanguage;
+        } else {
+            select.value = pendingLanguage ?? userLanguage;
+        }
+    });
+}
+
+function handleEventTypeBackgroundToggle() {
+    document.addEventListener('change', (e) => {
+        const checkbox = e.target instanceof Element
+            ? e.target.closest('.event-type-editor .event-type-bg-checkbox')
+            : null;
+        if (!checkbox) return;
+
+        const editor = checkbox.closest('.event-type-editor');
+        const input = editor?.querySelector('.event-type-editor-input');
+        const actionBar = editor?.querySelector('.action-bar');
+        if (!editor || !input || !actionBar) return;
+
+        const existingPicker = actionBar.querySelector('.color-picker');
+
+        if (checkbox.checked) {
+            const color = normalizeHex(editor.dataset.lastColor) || '#cc00cc';
+            if (!existingPicker) {
+                const picker = document.createElement('input');
+                picker.type = 'color';
+                picker.className = 'color-picker';
+                picker.value = color;
+                actionBar.appendChild(picker);
+            }
+            const activeColor = actionBar.querySelector('.color-picker').value;
+            input.style.background = `linear-gradient(to left top, ${activeColor}, #fff)`;
+        } else {
+            if (existingPicker) {
+                editor.dataset.lastColor = existingPicker.value;
+                existingPicker.remove();
+            }
+            input.style.background = '';
+        }
+    });
+}
+
+function handleEventTypeColorChange() {
+    const syncColor = (e) => {
+        const picker = e.target instanceof Element
+            ? e.target.closest('.event-type-editor .color-picker')
+            : null;
+        if (!picker) return;
+
+        const editor = picker.closest('.event-type-editor');
+        const input = editor?.querySelector('.event-type-editor-input');
+        if (!editor || !input) return;
+
+        editor.dataset.lastColor = picker.value;
+        input.style.background = `linear-gradient(to left top, ${picker.value}, #fff)`;
+    };
+
+    document.addEventListener('input', syncColor);
+    document.addEventListener('change', syncColor);
+}
+
+function handleSaveEventType() {
+    document.addEventListener('click', async (e) => {
+        const saveBtn = e.target instanceof Element
+            ? e.target.closest('.event-type-editor:not(.event-type-editor--new) .action-btn--save')
+            : null;
+        if (!saveBtn) return;
+
+        const editor = saveBtn.closest('.event-type-editor');
+        const input = editor?.querySelector('.event-type-editor-input');
+        const checkbox = editor?.querySelector('.event-type-bg-checkbox');
+        if (!editor || !input || !checkbox) return;
+
+        const eventTypeId = editor.dataset.eventTypeId;
+        const enteredName = input.value.trim();
+
+        if (!eventTypeId || !enteredName) {
+            alert('Event type name cannot be empty.');
+            return;
+        }
+
+        // Preserve the original untranslated key (e.g. "free") if the user only changed the color
+        const displayedName = input.dataset.displayedName ?? '';
+        const rawName = input.dataset.rawName ?? enteredName;
+        const nameToSave = enteredName === displayedName ? rawName : enteredName;
+
+        const picker = editor.querySelector('.color-picker');
+        const backgroundColor = checkbox.checked && picker
+            ? picker.value.replace(/^#/, '').toLowerCase()
+            : null;
+
+        await editEventType(eventTypeId, nameToSave, backgroundColor);
+    });
+}
+
+function handleDeleteEventType() {
+    document.addEventListener('click', async (e) => {
+        const deleteBtn = e.target instanceof Element
+            ? e.target.closest('.event-type-editor:not(.event-type-editor--new) .action-btn--delete')
+            : null;
+        if (!deleteBtn) return;
+
+        const editor = deleteBtn.closest('.event-type-editor');
+        const eventTypeId = editor?.dataset.eventTypeId;
+        if (!eventTypeId) return;
+
+        // Fast client-side check against loaded events (also enforced server-side in PHP)
+        const usedByEvents = calendar
+            ? [...calendar.events.values()].filter(ev => ev.getType()?.getID() === eventTypeId)
+            : [];
+
+        if (usedByEvents.length > 0) {
+            alert(
+                `This event type cannot be deleted because it is currently used by ${usedByEvents.length} event(s). ` +
+                `Please change the event type of those events or delete all of them first.`
+            );
+            return;
+        }
+
+        const typeName = editor.querySelector('.event-type-editor-input')?.value.trim() || 'this event type';
+        if (!confirm(`Are you sure you want to delete "${typeName}"?`)) return;
+
+        await deleteEventType(eventTypeId);
+    });
+}
+
+function handleAddEventType() {
+    document.addEventListener('click', async (e) => {
+        const addBtn = e.target instanceof Element
+            ? e.target.closest('.event-type-editor--new .action-btn--add')
+            : null;
+        if (!addBtn) return;
+
+        const editor = addBtn.closest('.event-type-editor--new');
+        const input = editor?.querySelector('.event-type-editor-input');
+        const checkbox = editor?.querySelector('.event-type-bg-checkbox');
+        if (!editor || !input || !checkbox) return;
+
+        const newTypeName = input.value.trim();
+        if (!newTypeName) {
+            alert('Please enter a name for the new event type.');
+            return;
+        }
+
+        const picker = editor.querySelector('.color-picker');
+        const backgroundColor = checkbox.checked && picker
+            ? picker.value.replace(/^#/, '').toLowerCase()
+            : null;
+
+        await addEventType(newTypeName, backgroundColor);
+    });
+}

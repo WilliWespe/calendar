@@ -16,6 +16,13 @@ async function initializeApp() {
     handleSaveEventEdit();
     handleDeleteEvent();
     handleReorderEvent();
+    handleOpenSettingsClick();
+    handleLanguageChange();
+    handleEventTypeBackgroundToggle();
+    handleEventTypeColorChange();
+    handleSaveEventType();
+    handleDeleteEventType();
+    handleAddEventType();
 
     calendar = new Calendar();
 }

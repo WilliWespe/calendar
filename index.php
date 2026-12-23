@@ -49,19 +49,6 @@ require_once __DIR__ . '/php/helper-functions.php';
 </script>
 
 <body>
-    
-    <button onclick="addEvent()">Add event</button>
-    <button onclick="preProcessCalendarData()">Fetch Data</button>
-    <button onclick="addEventType('frei', 'e6a321')">Add event type</button>
-    <button onclick="deleteEvent('f08db250-ecfe-11f1-b2ac-4c796e9137c8')">Delete event</button>
-    <button onclick="editEvent('2175253f-af7a-11f1-b3a4-4c796e9137c8', 'Test', '37940a20-ad44-11f1-834f-4c796e9137c8', eventDotColor = 'ffffff', includeEventInMail = 0)">Edit Event</button>
-    <button onclick="changeEventPosition('f08db250-ecfe-11f1-b2ac-4c796e9137c8', 1, 10, -1)">Change order</button>
-    <button onclick="addDateRangeToEvent('c0433454-cfe5-11f1-a3bd-4c796e9137c8', '2028-04-07', '2028-04-07')">Add Date Range to Existing Event</button>
-    <button onclick="editEventDateRange('2212b0d5-ed00-11f1-b2ac-4c796e9137c8', '22123a13-ed00-11f1-b2ac-4c796e9137c8', '2026-01-08', '2026-01-15')">Edit Range</button>
-    <button onclick="deleteEventDateRange('b278fb20-af7d-11f1-b3a4-4c796e9137c8', '9528971e-af7a-11f1-b3a4-4c796e9137c8')">Delete Range</button>
-
-    
-
     <?php
         // Display custom footer elements 
         if (file_exists(__DIR__ . '/footer.php')) {

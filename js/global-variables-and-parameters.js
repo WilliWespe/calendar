@@ -23,3 +23,5 @@ const DATE_CHIP_COLORS = [
 ];
 
 let calendar = null;
+
+let pendingLanguage = null;

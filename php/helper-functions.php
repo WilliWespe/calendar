@@ -31,6 +31,47 @@ function getLanguageSettings(): array {
 }
 
 /**
+ * Updates the selected application language in the language table.
+ *
+ * @param array $postData Contains 'language' (e.g. 'en' or 'de').
+ * @return void
+ * @throws Exception If the language is missing or does not exist in the table.
+ */
+function updateLanguage(array $postData): void {
+    $language = trim($postData['language'] ?? '');
+
+    if (empty($language)) {
+        throw new Exception("Language cannot be empty.");
+    }
+
+    $pdo = getPDO();
+    $pdo->beginTransaction();
+
+    try {
+        $stmtCheck = $pdo->prepare(
+            "SELECT COUNT(*) FROM language WHERE user_language = :lang"
+        );
+        $stmtCheck->execute([':lang' => $language]);
+
+        if ((int)$stmtCheck->fetchColumn() === 0) {
+            throw new Exception("Unsupported language: '$language'.");
+        }
+
+        $pdo->exec("UPDATE language SET selected = 0");
+
+        $stmtSelect = $pdo->prepare(
+            "UPDATE language SET selected = 1 WHERE user_language = :lang"
+        );
+        $stmtSelect->execute([':lang' => $language]);
+
+        $pdo->commit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/**
  * Custom function to parse and load a .env file into environment variables during developement. Can 
  *
  * @param string $filePath Absolute path to the .env file.

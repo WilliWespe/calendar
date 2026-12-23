@@ -391,6 +391,113 @@ function addEventType(array $postData): string {
     }
 }
 
+/**
+ * Updates an existing event type's name and background color.
+ *
+ * @param array $postData Contains 'eventTypeId', 'eventType', and optional 'eventBackgroundColor'.
+ * @return void
+ * @throws Exception On missing input, duplicate name, or DB error.
+ */
+function editEventType(array $postData): void {
+    $eventTypeId = trim($postData['eventTypeId'] ?? '');
+    $eventType = trim($postData['eventType'] ?? '');
+    $rawColor = trim($postData['eventBackgroundColor'] ?? '');
+    $eventTypeBackgroundColor = $rawColor !== '' ? ltrim($rawColor, '#') : null;
+
+    if (empty($eventTypeId) || empty($eventType)) {
+        throw new Exception("Event type ID and name cannot be empty.");
+    }
+
+    if ($eventTypeBackgroundColor !== null && !preg_match('/^[0-9a-fA-F]{6}$/', $eventTypeBackgroundColor)) {
+        throw new Exception("Invalid hex color format.");
+    }
+
+    $pdo = getPDO();
+    $pdo->beginTransaction();
+
+    try {
+        // Prevent violating UNIQUE KEY uk_event_type when renaming
+        $stmtCheck = $pdo->prepare(
+            "SELECT event_type_id FROM event_types
+             WHERE event_type = :event_type AND event_type_id != :event_type_id"
+        );
+        $stmtCheck->execute([
+            ':event_type' => $eventType,
+            ':event_type_id' => $eventTypeId
+        ]);
+
+        if ($stmtCheck->fetchColumn()) {
+            throw new Exception("Event type '$eventType' already exists.");
+        }
+
+        $stmtUpdate = $pdo->prepare(
+            "UPDATE event_types
+             SET event_type = :event_type,
+                 event_type_background_color = :event_type_background_color
+             WHERE event_type_id = :event_type_id"
+        );
+        $stmtUpdate->execute([
+            ':event_type' => $eventType,
+            ':event_type_background_color' => $eventTypeBackgroundColor,
+            ':event_type_id' => $eventTypeId
+        ]);
+
+        $pdo->commit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Deletes an event type only if no events currently reference it.
+ *
+ * @param array $postData Contains 'eventTypeId'.
+ * @return void
+ * @throws Exception If the event type is still in use or cannot be deleted.
+ */
+function deleteEventType(array $postData): void {
+    $eventTypeId = trim($postData['eventTypeId'] ?? '');
+
+    if (empty($eventTypeId)) {
+        throw new Exception("Missing eventTypeId.");
+    }
+
+    $pdo = getPDO();
+    $pdo->beginTransaction();
+
+    try {
+        $stmtUsage = $pdo->prepare(
+            "SELECT COUNT(*) FROM events WHERE event_type = :event_type_id"
+        );
+        $stmtUsage->execute([':event_type_id' => $eventTypeId]);
+        $usageCount = (int)$stmtUsage->fetchColumn();
+
+        if ($usageCount > 0) {
+            throw new Exception(
+                "This event type cannot be deleted because it is currently used by $usageCount event(s). " .
+                "Please change the event type of those events or delete them first."
+            );
+        }
+
+        $stmtDelete = $pdo->prepare(
+            "DELETE FROM event_types WHERE event_type_id = :event_type_id"
+        );
+        $stmtDelete->execute([':event_type_id' => $eventTypeId]);
+
+        if ($stmtDelete->rowCount() === 0) {
+            throw new Exception("Event type not found.");
+        }
+
+        $pdo->commit();
+    } catch (Exception $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**

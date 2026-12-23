@@ -40,13 +40,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
     // Define a whitelist of allowed actions for security
     $allowedActions = [
         'addEvent',
-        'editEvent', 
-        'deleteEvent', 
+        'editEvent',
+        'deleteEvent',
         'addDateToEvent',
-        'editEventDateRange', 
+        'editEventDateRange',
         'deleteEventDateRange',
-        'changeEventPosition', 
-        'addEventType', 
+        'changeEventPosition',
+        'addEventType',
+        'editEventType',
+        'deleteEventType',
+        'updateLanguage',
         'getAllCalendarData',
         'getLanguageSettings',
         'getAllOrderings'

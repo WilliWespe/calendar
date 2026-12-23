@@ -15,7 +15,7 @@ html, body{
 
 #calendar-container{
 	width:100%;
-	height:calc(100vh - 12px - 12*1px);
+	height:calc(100vh - 25px);
 	overflow:auto;
 	border-left:solid 1px;
 }
@@ -678,18 +678,18 @@ hr {
 }
 
 .color-orange {
-    background: linear-gradient(to left top, orange, #fff);
+    background: linear-gradient(to left top, #ffa500, #fff);
 }
 		
-	#footer{
-		position:fixed;
-		left:0;
-		bottom:0;
-		font-size:12px;
-		text-align:left;
-		z-index:5;
-		background:white;
-	}
+#footer{
+	position:fixed;
+	left:0;
+	bottom:0;
+	font-size:12px;
+	text-align:left;
+	z-index:5;
+	background:white;
+}
 
 /*---------------------------------------------------------------------------------------------------------------------------------------------------------------*/
 
