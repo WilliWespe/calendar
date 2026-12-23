@@ -394,7 +394,9 @@ function addEventType(array $postData): string {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Changes the order of an event on a specific day by swapping it with an adjacent event.
+ * Changes the order of an event on a specific day by swapping it with the
+ * next smaller (move up, change = -1) or next bigger (move down, change = +1)
+ * event on that day, tolerating gaps in positions.
  *
  * @param array $postData Contains eventId, month, day, and change (+1 or -1)
  * @return void
@@ -420,7 +422,7 @@ function changeEventPosition(array $postData): void {
     try {
         // 1. Get current position of the target event
         $stmtCurrent = $pdo->prepare(
-            "SELECT position FROM event_ordering 
+            "SELECT position FROM event_ordering
              WHERE event_id = :event_id AND month = :month AND day = :day FOR UPDATE"
         );
         $stmtCurrent->execute([
@@ -428,52 +430,74 @@ function changeEventPosition(array $postData): void {
             ':month' => $month,
             ':day' => $day
         ]);
-        $currentPos = $stmtCurrent->fetchColumn();
+        $currentPosRaw = $stmtCurrent->fetchColumn();
 
-        if ($currentPos === false) {
+        if ($currentPosRaw === false) {
             throw new Exception("Event ordering not found for this date.");
         }
+        $currentPos = (int)$currentPosRaw;
 
-        $targetPos = (int)$currentPos + $change;
-
-        if ($targetPos < 1) {
-            // Already at the top, do nothing
-            $pdo->commit();
-            return;
+        // 2. Find the next smaller position (when moving up, change = -1)
+        //    or next bigger position (when moving down, change = +1) on the same day
+        if ($change === -1) {
+            $stmtNeighbor = $pdo->prepare(
+                "SELECT event_id, position FROM event_ordering
+                 WHERE month = :month AND day = :day AND position < :current_pos
+                 ORDER BY position DESC
+                 LIMIT 1 FOR UPDATE"
+            );
+        } else {
+            $stmtNeighbor = $pdo->prepare(
+                "SELECT event_id, position FROM event_ordering
+                 WHERE month = :month AND day = :day AND position > :current_pos
+                 ORDER BY position ASC
+                 LIMIT 1 FOR UPDATE"
+            );
         }
 
-        // 2. Find the event currently occupying the target position
-        $stmtTarget = $pdo->prepare(
-            "SELECT event_id FROM event_ordering 
-             WHERE month = :month AND day = :day AND position = :position FOR UPDATE"
-        );
-        $stmtTarget->execute([
+        $stmtNeighbor->execute([
             ':month' => $month,
             ':day' => $day,
-            ':position' => $targetPos
+            ':current_pos' => $currentPos
         ]);
-        $targetEventId = $stmtTarget->fetchColumn();
+        $neighbor = $stmtNeighbor->fetch(PDO::FETCH_ASSOC);
 
-        if ($targetEventId === false) {
-            // No event at target position (already at the bottom), do nothing
+        if (!$neighbor) {
+            // Already at the top (-1) or bottom (+1) of this day's list
             $pdo->commit();
             return;
         }
 
-        // 3. Perform the swap avoiding the unique constraint (month, day, position)
+        $neighborEventId = $neighbor['event_id'];
+        $neighborPos = (int)$neighbor['position'];
+
+        // 3. Swap positions safely via temporary position 0 (since positions start at 1)
+        //    to avoid violating UNIQUE KEY uk_month_day_position (month, day, position)
         $stmtUpdate = $pdo->prepare(
-            "UPDATE event_ordering SET position = :new_pos 
+            "UPDATE event_ordering SET position = :new_pos
              WHERE event_id = :event_id AND month = :month AND day = :day"
         );
 
-        // Step A: Move the blocking event to a temporary safe position (0 is safe as positions start at 1)
-        $stmtUpdate->execute([':new_pos' => 0, ':event_id' => $targetEventId, ':month' => $month, ':day' => $day]);
-        
-        // Step B: Move our primary event to the desired target position
-        $stmtUpdate->execute([':new_pos' => $targetPos, ':event_id' => $eventId, ':month' => $month, ':day' => $day]);
-        
-        // Step C: Move the initially blocking event into the old position
-        $stmtUpdate->execute([':new_pos' => $currentPos, ':event_id' => $targetEventId, ':month' => $month, ':day' => $day]);
+        $stmtUpdate->execute([
+            ':new_pos' => 0,
+            ':event_id' => $neighborEventId,
+            ':month' => $month,
+            ':day' => $day
+        ]);
+
+        $stmtUpdate->execute([
+            ':new_pos' => $neighborPos,
+            ':event_id' => $eventId,
+            ':month' => $month,
+            ':day' => $day
+        ]);
+
+        $stmtUpdate->execute([
+            ':new_pos' => $currentPos,
+            ':event_id' => $neighborEventId,
+            ':month' => $month,
+            ':day' => $day
+        ]);
 
         $pdo->commit();
     } catch (Exception $e) {
