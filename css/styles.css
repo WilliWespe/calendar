@@ -810,6 +810,11 @@ body{
     left: -1.2rem;
 }
 
+.footer-cell--disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 /* Magnifier icon, shared by footer and any light-background variant */
 .search-glass {
     height: 2rem;

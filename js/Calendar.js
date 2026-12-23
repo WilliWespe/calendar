@@ -250,13 +250,18 @@ class Calendar extends SharedUtilities{
 		todayCellDOMElement.scrollIntoView({ behavior: "instant", block: scrollMode, inline: "nearest" });
     }
 
-    async openWindowForCell(cell) {
+    async openWindowForCell(cell, { recordHistory = true } = {}) {
         if (!cell || !cell.getDay()) return;
 
         await this.refreshOrderingToEventsPerDay();
         const windowTitle = cell.getWindowTitle();
         const windowContent = cell.getWindowContent(this.eventTypes);
-        this.window.render(windowTitle, windowContent);
+
+        this.window.render(windowTitle, windowContent, {
+            recordHistory,
+            historyKey: `day:${cell.getID()}`,
+            restore: () => this.openWindowForCell(cell, { recordHistory: false })
+        });
     }
 
     async openWindowForDate(dateString) {
@@ -274,10 +279,15 @@ class Calendar extends SharedUtilities{
         }
     }
 
-    openSettingsWindow() {
+    openSettingsWindow({ recordHistory = true } = {}) {
         const windowTitle = firstCharUpperCase(translate("Settings"));
         const windowContent = this.getSettingsWindowContent();
-        this.window.render(windowTitle, windowContent);
+
+        this.window.render(windowTitle, windowContent, {
+            recordHistory,
+            historyKey: "settings",
+            restore: () => this.openSettingsWindow({ recordHistory: false })
+        });
     }
 
     getSettingsWindowContent() {
@@ -358,10 +368,16 @@ class Calendar extends SharedUtilities{
         `;
     }
 
-    openSearchWindow() {
+    openSearchWindow({ recordHistory = true } = {}) {
         const windowTitle = firstCharUpperCase(translate("Search"));
         const windowContent = this.getSearchWindowContent();
-        this.window.render(windowTitle, windowContent);
+
+        this.window.render(windowTitle, windowContent, {
+            recordHistory,
+            historyKey: "search",
+            restore: () => this.openSearchWindow({ recordHistory: false })
+        });
+
         this.updateSearchResults();
     }
 
