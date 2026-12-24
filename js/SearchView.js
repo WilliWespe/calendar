@@ -61,7 +61,6 @@ class SearchView{
 
                     <div class="dropdown dropdown--filter">
                         <button type="button" id="search-filter">
-                            <label for="search-bar">search</label>
                             <span class="filter-knob filter-knob--top"></span>
                             <span class="filter-knob filter-knob--middle"></span>
                             <span class="filter-knob filter-knob--bottom"></span>
@@ -256,6 +255,6 @@ class SearchView{
 
         resultsContainer.innerHTML = filteredEvents
             .map(eventObj => renderEventCard(eventObj, { readonly: true }))
-            .join('\n<hr>\n');
+            .join('\n<hr class="event-editor-divider">\n');
     }
 }

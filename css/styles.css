@@ -754,7 +754,7 @@ body{
     top: 0;
     left: 0;
     width: 100vw;
-    height: 100vh;
+    height: 100%;
     font-size: 55px;
 }
 
@@ -764,6 +764,11 @@ body{
 
 #window-title {
     margin-left: 4vw;
+    padding: 10px 10px;
+}
+
+#window-content {
+    padding: 50px 0;
 }
 
 /* ---------- Footer ---------- */
@@ -874,12 +879,12 @@ body{
    ============================================================ */
 
 .dropdown {
-    width: 50vw;
+    width: calc(100vw - 14vw - 26px);
 }
 
 .dropdown-menu {
-    top: 60px;
-    width: 50vw;
+    top: 80px;
+    width: calc(100vw - 14vw - 26px);
 	left:0;
 }
 
@@ -889,9 +894,9 @@ body{
 }
 
 .dropdown-item {
-    min-height: 60px;
-    line-height: 60px;
-    font-size: 30px;
+    min-height: 80px;
+    line-height: 80px;
+    font-size: 40px;
 }
 
 /* ============================================================
@@ -902,49 +907,42 @@ body{
 .date-input,
 .dropdown-toggle,
 .event-type-editor-input {
-    font-size: 30px;
-    line-height: 30px;
-}
-
-.dropdown-toggle {
-    height: 60px;
-}
-
-.event-type-editor-input {
-    width: 50vw;
-    height: 60px;
+    font-size: 40px;
+    line-height: 40px;
+    width: calc(100vw - 14vw - 26px);
+    height:80px;
 }
 
 
 .event-description {
-    width: 50vw;
-	min-height:60px;
     max-height: 125px;
+    line-height:60px;
 }
 
 .date-input {
-    height: 60px;
-    width: 25vw;
+    width: calc(50vw - 7vw - 13px);
 }
 
 /* ---------- Date range chips ---------- */
 
 .date-chip {
-    height: 40px;
-    font-size: 30px;
+    height: 45px;
+    font-size: 35px;
+    line-height:45px;
 }
 
 .date-chip--add {
-    height: 50px;
-    width: 50px;
-    font-size: 50px;
-    line-height: 55px;
+    height: 55px;
+    width: 55px;
+    font-size: 60px;
+    line-height: 65px;
 }
 
 /* ---------- Action bar and icon buttons ---------- */
 
 .action-btn {
-    height: 60px;
+    width: 65px;
+    height: 65px;
 }
 
 .action-bar .action-btn {
@@ -957,9 +955,9 @@ body{
 }
 
 .reorder-btn {
-    width: 60px;
-    height: 60px;
-    line-height: 60px;
+    width: 65px;
+    height: 65px;
+    line-height: 65px;
 	padding-top: 2px;
 }
 
