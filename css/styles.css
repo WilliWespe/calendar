@@ -1,5 +1,4 @@
 :root {
-	--multi-day-event-indicator-line: red;
 	--next-year: black;
 	--month: #cccccc;
 
@@ -158,19 +157,19 @@ hr {
     padding: 10px 0;
 }
 
-#window-content::-webkit-scrollbar {
+#window-body::-webkit-scrollbar {
     width: 5px;
 }
 
-#window-content::-webkit-scrollbar-button {
+#window-body::-webkit-scrollbar-button {
     height: 0;
 }
 
-#window-content::-webkit-scrollbar-track {
+#window-body::-webkit-scrollbar-track {
     background: transparent;
 }
 
-#window-content::-webkit-scrollbar-thumb {
+#window-body::-webkit-scrollbar-thumb {
     background: #000;
 }
 
@@ -265,14 +264,6 @@ hr {
     background: #000;
 }
 
-.search-glass--light {
-    border-color: #fff;
-}
-
-.search-glass--light::after {
-    background: #fff;
-}
-
 /* ============================================================
    Search bar and filter
    ============================================================ */
@@ -296,10 +287,6 @@ hr {
     border-radius: 1.5rem;
     box-shadow: 0 0.5rem 2rem -1rem rgba(0, 0, 100, 0.5);
     pointer-events: none;
-}
-
-.search-bar-wrapper:has(input:focus)::before {
-    opacity: 1;
 }
 
 #search-bar {
@@ -458,6 +445,12 @@ hr {
     right: 0;
     left: auto;
     background: #fff;
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+.dropdown--filter.is-open .dropdown-menu--filter {
+    display: block;
 }
 
 .dropdown-item {
@@ -476,15 +469,6 @@ hr {
     border-bottom-left-radius: 4px;
     border-bottom-right-radius: 4px;
     box-sizing: border-box;
-}
-
-.dropdown--filter.is-open .dropdown-menu--filter {
-    display: block;
-}
-
-.dropdown-menu--filter {
-    max-height: 55vh;
-    overflow-y: auto;
 }
 
 .event-section--readonly .dropdown-toggle,
@@ -696,16 +680,8 @@ hr {
 }
 
 /* ============================================================
-   Event type color modifiers
+   Footer
    ============================================================ */
-
-.color-yellow {
-    background: linear-gradient(to left top, #e4ff00, #fff);
-}
-
-.color-orange {
-    background: linear-gradient(to left top, #ffa500, #fff);
-}
 		
 #footer{
 	position:fixed;
@@ -768,10 +744,6 @@ body{
 	border-left:solid var(--next-year) 5px;
 }
 
-.multi-day-event-indicator-line{
-	border-right:solid var(--multi-day-event-indicator-line) 10px;
-}
-
 /* ------------------------------------ WINDOW ------------------------------------ */
 
 /* ============================================================
@@ -794,16 +766,13 @@ body{
     margin-left: 4vw;
 }
 
-#window-footer {
-    width: 100%;
-    flex: none;
-    background: #fff;
-}
-
 /* ---------- Footer ---------- */
 
 #window-footer {
     height: 60px;
+    width: 100%;
+    flex: none;
+    background: #fff;
 }
 
 .footer-cell {

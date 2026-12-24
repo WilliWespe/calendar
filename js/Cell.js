@@ -1,13 +1,25 @@
 class Cell {
 
-    constructor(){
-        
-        this.day = null;
-        this.month = new Month();
-        this.id = new String();
-        this.cellType = new Map();
+    /**
+     * Creates a grid cell belonging to a specific Month column.
+     *
+     * @param {string} id - Unique cell identifier in "monthIndex-cellNumber" format.
+     * @param {Month} month - Parent Month instance.
+     */
+    constructor(id, month) { 
+        this.id = id; 
+        this.month = month; 
+        this.day = null; 
+        this.cellType = new Set(); 
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Appends the cell's HTML markup to its parent month column in the DOM and applies visual styling.
+     *
+     * @returns {void}
+     */
     materialize(){
 
         let monthColumnHTMLID = this.month.getHTMLID();
@@ -21,18 +33,19 @@ class Cell {
         this.applyStyling();
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Applies CSS classes, background gradients, multi-day border lines, and single-day dot indicators to the cell's DOM element.
+     *
+     * @returns {void}
+     */
     applyStyling(){
 
         $("#"+this.getHTMLID()).removeClass();
         $("#"+this.getHTMLID()).removeAttr('style');
 
-        let cssClassesToApply = ['cell'];
-
-        for(let [infoKey, infoValue] of this.cellType){
-            if(infoValue){
-                cssClassesToApply.push(infoKey);
-            }
-        }
+        let cssClassesToApply = ['cell', ...this.cellType];
 
         $("#"+this.getHTMLID()).addClass(cssClassesToApply);
 
@@ -67,6 +80,13 @@ class Cell {
         }
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Collects background colors, multi-day line colors, and single-day dot colors for this cell's Day and its events.
+     *
+     * @returns {[string[], string[], string[]]} Tuple of `[backgroundColors, lineColors, dotColors]` hex arrays.
+     */
     getIndicatorColors(){
 
         let allBackgroundColors = [];
@@ -109,6 +129,13 @@ class Cell {
         return [allBackgroundColors, allLineColors, allDotColors];
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Generates the inner HTML for this cell (month header label, day weekday/number with indicator box, or empty string).
+     *
+     * @returns {string} Inner HTML content for the cell element.
+     */
     getHTMLContent(){
         if(this.getCellType("month-cell")){
             let monthName = arrMonths[this.month.getID()];
@@ -130,6 +157,13 @@ class Cell {
         }
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Formats a localized full date title (e.g. "Thursday, 24. December 2026") for the day modal header.
+     *
+     * @returns {string} Formatted window title string.
+     */
     getWindowTitle(){
         let dayObject = this.day;
         return (
@@ -140,6 +174,14 @@ class Cell {
         );
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Builds the HTML markup for the day modal window, including the new-event creator form and ordered event editors.
+     *
+     * @param {Map<string, EventType>} eventTypes - Available event types used to populate dropdown menus.
+     * @returns {string} HTML string for the day modal body.
+     */
     getWindowContent(eventTypes) {
         const defaultDateToPick =
             this.day.getYear() + "-" +
@@ -174,7 +216,7 @@ class Cell {
 
         if (orderedEvents.length > 0) {
             const eventEditorsHTML = orderedEvents
-                .map(eventObj => this.buildEventEditorHTML(eventObj, eventTypeDropdownMenu))
+                .map(eventObj => renderEventCard(eventObj, { activeDay: this.day, eventTypeDropdownMenu }))
                 .join('\n<hr class="event-editor-divider">\n');
 
             html += `
@@ -188,123 +230,73 @@ class Cell {
         return html;
     }
 
-    buildEventEditorHTML(eventObj, eventTypeDropdownMenu) {
-        const eventId = escapeHtml(eventObj.getID());
-        const eventType = eventObj.getType();
-        const eventTypeId = escapeHtml(eventType?.getID() ?? '');
-        const eventTypeLabel = escapeHtml(firstCharUpperCase(translate(eventType?.getType() ?? '')));
-        const eventTypeBgHex = normalizeHex(eventType?.getBackgroundColor());
-        const toggleStyleAttr = eventTypeBgHex
-            ? ` style="background: linear-gradient(to left top, ${eventTypeBgHex}, #fff);"`
-            : '';
+    /* ---------------------------------------------------------------------------------------------------------------- */
 
-        const rawDotColor = eventObj.getDotColor() ?? '';
-        const dotColorHex = normalizeHex(rawDotColor) ?? '#cc00cc';
-        const colorPickerHTML = eventTypeBgHex
-            ? ''
-            : `<input type="color" class="color-picker" value="${dotColorHex}">`;
-
-        const notifyClass = eventObj.getIncludeEventInMail()
-            ? 'action-btn-notify-active'
-            : 'action-btn-notify-inactive';
-
-        // Sort date ranges chronologically and select the one matching the clicked day (or the first)
-        const sortedRanges = [...eventObj.getAllDateRanges().values()].sort((a, b) =>
-            a.getStartDateString().localeCompare(b.getStartDateString())
-        );
-
-        const activeRange =
-            sortedRanges.find(r => r.containsMonthDay(this.day.getMonthIndex(), this.day.getDayNumber())) ??
-            sortedRanges[0];
-
-        const chipsHTML = sortedRanges.map((range, index) => {
-            const bgColor = DATE_CHIP_COLORS[Math.floor(Math.random()*DATE_CHIP_COLORS.length)];
-            const isSelected = activeRange && range.getID() === activeRange.getID();
-            const selectedClass = isSelected ? ' date-chip--selected' : '';
-            const label = escapeHtml(formatDateRangeChipLabel(range));
-
-            return `
-                <div class="date-chip${selectedClass}"
-                     style="background:${bgColor};"
-                     data-range-id="${escapeHtml(range.getID())}"
-                     data-start-date="${escapeHtml(range.getStartDateString())}"
-                     data-end-date="${escapeHtml(range.getEndDateString())}">
-                    ${label} <span class="date-chip-remove">&#10006;</span>
-                </div>
-            `;
-        }).join('');
-
-        const activeRangeId = escapeHtml(activeRange?.getID() ?? '');
-        const activeStart = escapeHtml(activeRange?.getStartDateString() ?? '');
-        const activeEnd = escapeHtml(activeRange?.getEndDateString() ?? '');
-
-        return `
-            <section class="event-section event-editor"
-                     data-event-id="${eventId}"
-                     data-dot-color="${escapeHtml(rawDotColor)}">
-
-                <div class="event-dates">
-                    ${chipsHTML}
-                    <div class="date-chip date-chip--add">+</div>
-                </div>
-                <br>
-                <div class="new-date-picker-container"></div>
-                <div class="date-picker-group date-picker-group--edit"
-                     data-range-id="${activeRangeId}"
-                     data-original-start="${activeStart}"
-                     data-original-end="${activeEnd}">
-                    <input type="date" class="date-input date-input--start" value="${activeStart}">
-                    <input type="date" class="date-input date-input--end" value="${activeEnd}">
-                </div>
-                <br>
-                <div class="dropdown">
-                    <button class="dropdown-toggle" data-selected-id="${eventTypeId}"${toggleStyleAttr}>${eventTypeLabel}</button>
-                    ${eventTypeDropdownMenu}
-                </div>
-                <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false">${escapeHtml(eventObj.getDescription())}</textarea>
-                <br>
-                <div class="action-bar">
-                    <div class="reorder-btn reorder-btn--up" data-change="-1">&lt;</div>
-                    <div class="reorder-btn reorder-btn--down" data-change="1">&gt;</div>
-                    <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
-                    <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
-                    <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify ${notifyClass}">
-                    ${colorPickerHTML}
-                </div>
-
-            </section>
-        `;
-    }
-
-    setID(id){
-        this.id = id;
-    }
-
+    /**
+     * Returns the cell's internal ID.
+     *
+     * @returns {string} Cell ID in "monthIndex-cellNumber" format.
+     */
     getID(){
         return this.id;
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Returns the DOM element ID attribute value for this cell.
+     *
+     * @returns {string} HTML ID prefixed with "cell-".
+     */
     getHTMLID(){
         return 'cell-'+this.id;
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Adds or removes a CSS modifier class tracked on this cell.
+     *
+     * @param {string} key - CSS class name (e.g. "month-cell", "day-cell", "next-year").
+     * @param {boolean} value - True to add the class, false to remove it.
+     * @returns {void}
+     */
     setCellType(key, value){
-        this.cellType.set(key, value);
+        value ? this.cellType.add(key) : this.cellType.delete(key);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Checks whether a given CSS modifier class is assigned to this cell.
+     *
+     * @param {string} key - CSS class name to check.
+     * @returns {boolean} True if the class is set on this cell.
+     */
     getCellType(key){
-        return this.cellType.get(key);
+        return this.cellType.has(key);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Returns the Day instance bound to this cell, if any.
+     *
+     * @returns {Day|null} Bound Day instance, or null for header/empty cells.
+     */
     getDay(){
         return this.day;
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Binds a Day instance to this cell.
+     *
+     * @param {Day} day - Day instance representing the calendar date in this cell.
+     * @returns {void}
+     */
     setDay(day){
         this.day = day;
-    }
-
-    setMonth(month){
-        this.month = month;
     }
 }

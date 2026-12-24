@@ -1,7 +1,8 @@
 /**
- * Translate an English text into the language defined in app.config
- * @param {string} text - The English text
- * @returns {string} The translated text
+ * Translates an English key into the active `userLanguage` using the loaded `dictionary`, falling back to the original text.
+ *
+ * @param {string} text - Source English text or dictionary key.
+ * @returns {string} Localized text if available, otherwise the original `text`.
  */
 function translate(text) {
 

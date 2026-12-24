@@ -14,10 +14,15 @@ $.ajaxSetup({
     }
 });
 
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
 /**
- * Sends an AJAX POST to routing.php. Reloads the page on success.
- * Set reload: false if you make several calls in a row and want to
- * reload once at the end yourself.
+ * Sends a CSRF-protected AJAX POST request to `php/routing.php` and optionally reloads the page or returns parsed JSON.
+ *
+ * @param {Object} payload - Request parameters including the backend `action` name.
+ * @param {boolean} [reload=true] - Whether to reload the page automatically on success.
+ * @param {boolean} [returnData=false] - Whether to parse and return JSON response data instead of a boolean status.
+ * @returns {Promise<boolean|Object|null>} Parsed JSON (or null on failure) when `returnData` is true; otherwise boolean success status.
  */
 async function apiRequest(payload, reload = true, returnData = false) {
     let success = true;
@@ -51,9 +56,15 @@ async function apiRequest(payload, reload = true, returnData = false) {
     return success;
 }
 
-
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
+/**
+ * Creates a new event and its initial date range(s) in the database.
+ *
+ * @param {{ eventData: Object, eventDateRanges: Array<{start: string, end: string}> }} event - Event payload and date ranges.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
+ */
 async function addEvent(event, reload = true) {
     return await apiRequest({
         action: "addEvent",
@@ -65,10 +76,11 @@ async function addEvent(event, reload = true) {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Deletes an event and all its associated data from the database.
- * 
- * @param {string} eventId - The UUID of the event to delete.
- * @returns {Promise<void>}
+ * Deletes an event and all associated date ranges and orderings from the database.
+ *
+ * @param {string} eventId - UUID of the event to delete.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
  */
 async function deleteEvent(eventId, reload = true) {
     return await apiRequest({
@@ -80,14 +92,15 @@ async function deleteEvent(eventId, reload = true) {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Updates an existing event.
- * 
- * @param {string} eventId - The UUID of the event.
- * @param {string} eventDescription - The new text description.
- * @param {string} eventType - The UUID of the event_type.
- * @param {string|null} eventDotColor - Hex color (without #) or null.
- * @param {number|boolean} includeEventInMail - 1/true or 0/false.
- * @returns {Promise<void>}
+ * Updates an existing event's description, type, dot color, and mail notification flag.
+ *
+ * @param {string} eventId - UUID of the event to update.
+ * @param {string} eventDescription - Updated event description text.
+ * @param {string} eventType - UUID of the selected event type.
+ * @param {string|null} [eventDotColor=null] - 6-character hex color without '#', or null.
+ * @param {number|boolean} [includeEventInMail=1] - Truthy/1 to include in mail notifications, falsy/0 to exclude.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
  */
 async function editEvent(eventId, eventDescription, eventType, eventDotColor = null, includeEventInMail = 1, reload = true) {
     return await apiRequest({
@@ -105,12 +118,13 @@ async function editEvent(eventId, eventDescription, eventType, eventDotColor = n
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Adds a new date range to an existing event and triggers server-side reconciliation.
- * 
- * @param {string} eventId - The UUID of the existing event.
- * @param {string} startDate - The start date (YYYY-MM-DD format).
- * @param {string|null} [endDate=null] - The end date (YYYY-MM-DD format). Leave null for a single day.
- * @returns {Promise<void>}
+ * Adds a new date range to an existing event and triggers server-side range merging and ordering reconciliation.
+ *
+ * @param {string} eventId - UUID of the target event.
+ * @param {string} startDate - Start date in "YYYY-MM-DD" format.
+ * @param {string|null} [endDate=null] - End date in "YYYY-MM-DD" format, or null for a single-day range.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
  */
 async function addDateRangeToEvent(eventId, startDate, endDate = null, reload = true) {
     return await apiRequest({
@@ -124,13 +138,14 @@ async function addDateRangeToEvent(eventId, startDate, endDate = null, reload = 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Edits an existing date range for an event and triggers server-side reconciliation.
- * 
- * @param {string} rangeId - The UUID of the specific date range to modify.
- * @param {string} eventId - The UUID of the parent event.
- * @param {string} startDate - The new start date (YYYY-MM-DD format).
- * @param {string} endDate - The new end date (YYYY-MM-DD format).
- * @returns {Promise<void>}
+ * Updates the start and end dates of an existing date range and triggers server-side reconciliation.
+ *
+ * @param {string} rangeId - UUID of the date range to update.
+ * @param {string} eventId - UUID of the parent event.
+ * @param {string} startDate - New start date in "YYYY-MM-DD" format.
+ * @param {string} endDate - New end date in "YYYY-MM-DD" format.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
  */
 async function editEventDateRange(rangeId, eventId, startDate, endDate, reload = true) {
     return await apiRequest({
@@ -145,11 +160,12 @@ async function editEventDateRange(rangeId, eventId, startDate, endDate, reload =
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Deletes a specific date range from an event and cleans up orphaned orderings.
- * 
- * @param {string} rangeId - The UUID of the date range to delete.
- * @param {string} eventId - The UUID of the parent event.
- * @returns {Promise<void>}
+ * Deletes a specific date range from an event and reconciles remaining ranges and orderings.
+ *
+ * @param {string} rangeId - UUID of the date range to delete.
+ * @param {string} eventId - UUID of the parent event.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
  */
 async function deleteEventDateRange(rangeId, eventId, reload = true) {
     return await apiRequest({
@@ -162,11 +178,12 @@ async function deleteEventDateRange(rangeId, eventId, reload = true) {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Adds a new event type to the database, optionally with a background color.
- * 
- * @param {string} eventType - The name of the new event type.
- * @param {string|null} [eventBackgroundColor=null] - The hex color code (without #) for the background, or null.
- * @returns {Promise<void>}
+ * Creates a new event type in the database with an optional background color.
+ *
+ * @param {string} eventType - Name of the new event type.
+ * @param {string|null} [eventBackgroundColor=null] - 6-character hex color without '#', or null.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
  */
 async function addEventType(eventType, eventBackgroundColor = null, reload = true) {
     return await apiRequest({
@@ -176,6 +193,17 @@ async function addEventType(eventType, eventBackgroundColor = null, reload = tru
     }, reload);
 }
 
+/* ---------------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Updates an existing event type's name and optional background color.
+ *
+ * @param {string} eventTypeId - UUID of the event type to update.
+ * @param {string} eventType - Updated event type name/key.
+ * @param {string|null} [eventBackgroundColor=null] - 6-character hex color without '#', or null.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
+ */
 async function editEventType(eventTypeId, eventType, eventBackgroundColor = null, reload = true) {
     return await apiRequest({
         action: "editEventType",
@@ -187,6 +215,13 @@ async function editEventType(eventTypeId, eventType, eventBackgroundColor = null
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
+/**
+ * Deletes an unused event type from the database.
+ *
+ * @param {string} eventTypeId - UUID of the event type to delete.
+ * @param {boolean} [reload=true] - Whether to reload the page on success.
+ * @returns {Promise<boolean>} True if the request succeeded.
+ */
 async function deleteEventType(eventTypeId, reload = true) {
     return await apiRequest({
         action: "deleteEventType",
@@ -196,6 +231,12 @@ async function deleteEventType(eventTypeId, reload = true) {
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
+/**
+ * Persists the selected UI language code to the database without reloading the page.
+ *
+ * @param {string} language - Language code (e.g. "en" or "de").
+ * @returns {Promise<boolean>} True if the language was updated successfully.
+ */
 async function updateLanguage(language) {
     return await apiRequest({
         action: "updateLanguage",
@@ -206,13 +247,13 @@ async function updateLanguage(language) {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Swaps the position of an event on a specific day.
- * 
- * @param {string} eventId - The UUID of the event.
- * @param {number} month - The month (1-12).
- * @param {number} day - The day (1-31).
- * @param {number} change - Pass -1 to move up (decrease position), or 1 to move down (increase position).
- * @returns {Promise<void>}
+ * Swaps an event's display position on a specific month/day with its immediate neighbor.
+ *
+ * @param {string} eventId - UUID of the event to move.
+ * @param {number} month - One-based month number (1-12).
+ * @param {number} day - Day of month (1-31).
+ * @param {number} change - Direction to shift: -1 (move up) or 1 (move down).
+ * @returns {Promise<boolean>} True if the reorder succeeded.
  */
 async function changeEventPosition(eventId, month, day, change) {
     return await apiRequest({
@@ -227,9 +268,9 @@ async function changeEventPosition(eventId, month, day, change) {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Asynchronously fetches all calendar events, date ranges, and orderings.
- * 
- * @returns {Promise<{events: Array, eventDateRanges: Array, orderings: Array, eventTypes: Array}>} 
+ * Fetches all events, date ranges, orderings, and event types from the backend.
+ *
+ * @returns {Promise<{events: Object[], eventDateRanges: Object[], orderings: Object[], eventTypes: Object[]}>} Raw calendar dataset.
  */
 async function fetchDataFromDatabase() {
     // reload = false, returnData = true
@@ -240,9 +281,9 @@ async function fetchDataFromDatabase() {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Asynchronously fetches only orderings.
- * 
- * @returns {Promise<{orderings: Array}>} 
+ * Fetches all event ordering records from the backend.
+ *
+ * @returns {Promise<{orderings: Object[]}>} Object containing raw ordering rows.
  */
 async function fetchOrderingsFromDatabase() {
     // reload = false, returnData = true
@@ -253,58 +294,25 @@ async function fetchOrderingsFromDatabase() {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Fetches calendar data and processes it into Maps for O(1) lookups in the UI.
- * Logs out the processed structures for verification.
- * 
- * @returns {Promise<void>}
+ * Fetches the full calendar dataset and indexes event orderings by "MM-DD" for fast lookup.
+ *
+ * @returns {Promise<{events: Object[], eventDateRanges: Object[], orderings: Object[], eventTypes: Object[], orderingsByMM_DD: Map<string, Object<string, number>>}>} Prepared calendar data and ordering map.
  */
 async function preProcessDatabaseData() {
     const { events = [], eventDateRanges = [], orderings = [], eventTypes = [] } = await fetchDataFromDatabase();
 
-    // SCHRITT 1: Indexiere Events vorab in einer Map für O(1) statt .find()
-    const eventsLookup = new Map(events.map(e => [e.event_id, e]));
-
-    // SCHRITT 2: Datumsbereiche ohne Zeitzonen-Bug auflösen
-    const eventsByDate = new Map(); // "YYYY-MM-DD" → events[]
-
-    eventDateRanges.forEach(range => {
-        // Exaktes Event ohne Schleifensuche aus dem Lookup holen
-        const matchingEvent = eventsLookup.get(range.event_id);
-        if (!matchingEvent) return;
-
-        const start = new Date(range.start_date);
-        const end = new Date(range.end_date);
-
-        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-            // Zeitzonen-sichere Konvertierung in lokale YYYY-MM-DD
-            const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            
-            if (!eventsByDate.has(dateStr)) {
-                eventsByDate.set(dateStr, []);
-            }
-            eventsByDate.get(dateStr).push(matchingEvent);
-        }
-    });
-
-    // SCHRITT 3: Await fixen! preProcessOrderings ist async.
     const { orderingsByMM_DD } = await preProcessOrderings(orderings);
 
-    // KISS: Kompaktes, strukturiertes Logging der finalen Zustände
-    console.log("=== Datenvorbereitung abgeschlossen ===", {
-        events, eventDateRanges, orderings, eventTypes, eventsByDate, orderingsByMM_DD
-    });
-
-    // Rückgabe als klares Objekt statt anonymem Index-Array
-    return { events, eventDateRanges, orderings, eventTypes, eventsByDate, orderingsByMM_DD };
+    return { events, eventDateRanges, orderings, eventTypes, orderingsByMM_DD };
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Fetches calendar data and processes it into Maps for O(1) lookups in the UI.
- * Logs out the processed structures for verification.
- * 
- * @returns {Promise<void>}
+ * Builds a Map keyed by zero-padded "MM-DD" strings to `{ event_id: position }` objects, fetching orderings if none are supplied.
+ *
+ * @param {Object[]|null} [initialOrderings=null] - Optional pre-fetched ordering rows to avoid an extra network request.
+ * @returns {Promise<{orderings: Object[], orderingsByMM_DD: Map<string, Object<string, number>>}>} Raw orderings array and indexed Map.
  */
 async function preProcessOrderings(initialOrderings = null) {
     const orderings = initialOrderings ?? (await fetchOrderingsFromDatabase()).orderings ?? [];

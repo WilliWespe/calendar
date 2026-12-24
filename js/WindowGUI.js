@@ -1,23 +1,34 @@
-class Window {
+class WindowGUI {
 
+    /**
+     * Initializes the draggable modal window controller and its navigation history stack.
+     */
     constructor() {
-        this.title = "";
-        this.content = "";
         this.history = [];
         this.historyIndex = -1;
         this.isNavigating = false;
         this.id = "window";
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Renders the modal window with the provided title and HTML content, optionally recording a history entry.
+     *
+     * @param {string} windowTitle - Title text displayed in the window header.
+     * @param {string} windowContent - Inner HTML rendered inside the window body.
+     * @param {Object} [options] - History configuration options.
+     * @param {boolean} [options.recordHistory=true] - Whether to record this view in the back/forward history stack.
+     * @param {string|null} [options.historyKey=null] - Deduplication key preventing consecutive duplicate history entries.
+     * @param {Function|null} [options.restore=null] - Callback invoked to re-render this view during history navigation.
+     * @returns {void}
+     */
     render(windowTitle, windowContent, options = {}) {
         const {
             recordHistory = true,
             historyKey = null,
             restore = null
         } = options;
-
-        this.title = windowTitle;
-        this.content = windowContent;
 
         if (recordHistory) {
             this.pushHistory({
@@ -79,6 +90,14 @@ class Window {
         $window.draggable();
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Pushes a view entry onto the navigation history stack, deduplicating consecutive keys and pruning forward entries.
+     *
+     * @param {{ key: string|null, restore: Function }} entry - History entry containing a deduplication key and restore callback.
+     * @returns {void}
+     */
     pushHistory(entry) {
         const currentEntry = this.history[this.historyIndex];
 
@@ -97,14 +116,36 @@ class Window {
         this.historyIndex = this.history.length - 1;
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Checks whether there is a previous entry available in the navigation history.
+     *
+     * @returns {boolean} True if navigating backward is possible.
+     */
     canGoBack() {
         return this.historyIndex > 0;
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Checks whether there is a next entry available in the navigation history.
+     *
+     * @returns {boolean} True if navigating forward is possible.
+     */
     canGoForward() {
         return this.historyIndex >= 0 && this.historyIndex < this.history.length - 1;
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Restores the history entry at the specified index while guarding against concurrent navigation calls.
+     *
+     * @param {number} targetIndex - Target index within `this.history`.
+     * @returns {Promise<void>}
+     */
     async navigateToIndex(targetIndex) {
         if (this.isNavigating) return;
         if (targetIndex < 0 || targetIndex >= this.history.length) return;
@@ -123,16 +164,37 @@ class Window {
         }
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Navigates one step backward in the window history stack if possible.
+     *
+     * @returns {Promise<void>}
+     */
     async goBack() {
         if (!this.canGoBack()) return;
         await this.navigateToIndex(this.historyIndex - 1);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Navigates one step forward in the window history stack if possible.
+     *
+     * @returns {Promise<void>}
+     */
     async goForward() {
         if (!this.canGoForward()) return;
         await this.navigateToIndex(this.historyIndex + 1);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Removes the active modal window element from the DOM.
+     *
+     * @returns {void}
+     */
     destroy() {
         $("#" + this.id).remove();
     }

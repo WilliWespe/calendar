@@ -1,13 +1,10 @@
 <?php
 
 /**
- * Fetches all language setting related in a single query batch.
- * 
- * Automatically decrypts event descriptions before returning.
+ * Fetches the currently selected user language and all translation rows from the `dictionary` table.
  *
- * @return array{events: array, dateRanges: array, orderings: array, eventTypes: array} Associative array of calendar data.
+ * @return array{userLanguage: array, dictionary: array} Selected language record(s) and dictionary entries.
  * @throws PDOException If a database query fails.
- * @throws Exception If description decryption fails.
  */
 function getLanguageSettings(): array {
     $pdo = getPDO();
@@ -30,12 +27,14 @@ function getLanguageSettings(): array {
     ];
 }
 
+/* ---------------------------------------------------------------------------------------------------------------- */
+
 /**
- * Updates the selected application language in the language table.
+ * Updates the active application language in the `language` table inside a transaction.
  *
- * @param array $postData Contains 'language' (e.g. 'en' or 'de').
+ * @param array $postData POST payload containing `language` (e.g. "en" or "de").
  * @return void
- * @throws Exception If the language is missing or does not exist in the table.
+ * @throws Exception If the language code is empty or not present in the `language` table.
  */
 function updateLanguage(array $postData): void {
     $language = trim($postData['language'] ?? '');
@@ -44,10 +43,7 @@ function updateLanguage(array $postData): void {
         throw new Exception("Language cannot be empty.");
     }
 
-    $pdo = getPDO();
-    $pdo->beginTransaction();
-
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($language) {
         $stmtCheck = $pdo->prepare(
             "SELECT COUNT(*) FROM language WHERE user_language = :lang"
         );
@@ -63,55 +59,15 @@ function updateLanguage(array $postData): void {
             "UPDATE language SET selected = 1 WHERE user_language = :lang"
         );
         $stmtSelect->execute([':lang' => $language]);
-
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
+    });
 }
 
+/* ---------------------------------------------------------------------------------------------------------------- */
+
 /**
- * Custom function to parse and load a .env file into environment variables during developement. Can 
+ * Starts the PHP session if needed and returns the session's CSRF token, generating a new 64-char hex token on first call.
  *
- * @param string $filePath Absolute path to the .env file.
- */
-function loadEnv(string $filePath): void {
-    if (!file_exists($filePath)) {
-        return;
-    }
-
-    $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        // Skip comment lines
-        $line = trim($line);
-        if ($line === '' || str_starts_with($line, '#')) {
-            continue;
-        }
-
-        // Split into key and value by the first '='
-        if (strpos($line, '=') !== false) {
-            list($name, $value) = explode('=', $line, 2);
-            $name = trim($name);
-            $value = trim($value);
-
-            // Remove surrounding quotes (single or double) if present
-            if (preg_match('/^"(.*)"$/', $value, $matches) || preg_match("/^'(.*)'$/", $value, $matches)) {
-                $value = $matches[1];
-            }
-
-            // Set environment variables if not already defined
-            if (!array_key_exists($name, $_SERVER) && !array_key_exists($name, $_ENV)) {
-                putenv("$name=$value");
-                $_ENV[$name] = $value;
-                $_SERVER[$name] = $value;
-            }
-        }
-    }
-}
-
-/**
- * Generates and retrieves a CSRF token for the current session.
+ * @return string Active session CSRF token.
  */
 function getCsrfToken(): string {
     if (session_status() === PHP_SESSION_NONE) {
@@ -121,6 +77,27 @@ function getCsrfToken(): string {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
     return $_SESSION['csrf_token'];
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Trims and validates an optional hex color string, stripping any leading '#' and returning lowercase 6-digit hex.
+ *
+ * @param string|null $rawColor Raw hex color input (with or without '#'), or null/empty.
+ * @return string|null Lowercase 6-character hex string, or null if input is empty.
+ * @throws Exception If a non-empty value is not a valid 6-character hexadecimal color.
+ */
+function normalizeHexColor(?string $rawColor): ?string {
+    $trimmed = trim($rawColor ?? '');
+    if ($trimmed === '') {
+        return null;
+    }
+    $hex = ltrim($trimmed, '#');
+    if (!preg_match('/^[0-9a-fA-F]{6}$/', $hex)) {
+        throw new Exception("Invalid hex color format.");
+    }
+    return strtolower($hex);
 }
 
 ?>

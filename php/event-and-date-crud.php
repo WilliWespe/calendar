@@ -6,46 +6,25 @@ require_once 'get-db-connection.php';
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Create a new event with optional date range(s).
+ * Creates a new event and optionally attaches and reconciles its initial date range(s) within a transaction.
  *
- * @param array $postData The $_POST array containing 'eventData' and 'eventDateRanges'.
- * @return string The newly generated event_id UUID.
- * @throws Exception On validation errors or DB failures.
+ * @param array $postData POST payload containing `eventData` (array) and optional `eventDateRanges` (array of start/end pairs).
+ * @return string Newly generated `event_id` UUID.
+ * @throws Exception If required fields are missing, dates/colors are invalid, or a database error occurs.
  */
 function addEvent(array $postData): string {
     $eventData = $postData['eventData'] ?? [];
     $eventDateRanges = $postData['eventDateRanges'] ?? null;
 
-    $pdo = getPDO();
-    $isNestedTransaction = $pdo->inTransaction();
-    if (!$isNestedTransaction) {
-        $pdo->beginTransaction();
-    }
-
-    try {
-        foreach (['event_description', 'event_type'] as $field) {
-            if (empty($eventData[$field])) {
-                throw new Exception("Missing required field: $field");
-            }
-        }
-
+    return runInTransaction(getPDO(), function (PDO $pdo) use ($eventData, $eventDateRanges) {
+        $params = prepareEventData($eventData);
         $eventId = $pdo->query("SELECT UUID()")->fetchColumn();
-        $includeEventInMail = (int)(bool)($eventData['include_event_in_mail'] ?? false);
-        $eventDotColor = !empty($eventData['event_dot_color']) ? $eventData['event_dot_color'] : null;
-
-        $encryptedEventDescription = encryptDescription($eventData['event_description']);
 
         $stmt = $pdo->prepare(
             "INSERT INTO events (event_id, event_description, event_type, event_dot_color, include_event_in_mail)
              VALUES (:event_id, :event_description, :event_type, :event_dot_color, :include_event_in_mail)"
         );
-        $stmt->execute([
-            ':event_id' => $eventId,
-            ':event_description' => $encryptedEventDescription,  
-            ':event_type' => $eventData['event_type'],          
-            ':event_dot_color' => $eventDotColor,
-            ':include_event_in_mail' => $includeEventInMail
-        ]);
+        $stmt->execute($params + [':event_id' => $eventId]);
 
         if ($eventDateRanges !== null) {
             foreach ($eventDateRanges as $range) {
@@ -54,8 +33,7 @@ function addEvent(array $postData): string {
                 }
                 $start = $range['start'];
                 $end = $range['end'] ?? $start;
-                
-                // Pass as an array instead of discrete string arguments
+
                 addDateToEvent([
                     'eventId' => $eventId,
                     'startDate' => $start,
@@ -64,26 +42,18 @@ function addEvent(array $postData): string {
             }
         }
 
-        if (!$isNestedTransaction) {
-            $pdo->commit();
-        }
         return $eventId;
-    } catch (Exception $e) {
-        if (!$isNestedTransaction) {
-            $pdo->rollBack();
-        }
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Delete an event and ALL its associated data (ranges + ordering) via cascading foreign keys.
+ * Deletes an event and all cascading date ranges and orderings by its UUID.
  *
- * @param array $postData The entire $_POST array passed from the router.
+ * @param array $postData POST payload containing `eventId` (string UUID).
  * @return void
- * @throws Exception If eventId is missing or the event is not found
+ * @throws Exception If `eventId` is missing or no matching event exists.
  */
 function deleteEvent(array $postData): void {
     $eventId = $postData['eventId'] ?? '';
@@ -92,39 +62,24 @@ function deleteEvent(array $postData): void {
         throw new Exception("No eventId passed");
     }
 
-    $pdo = getPDO();
-    $isNestedTransaction = $pdo->inTransaction();
-    if (!$isNestedTransaction) {
-        $pdo->beginTransaction();
-    }
-    
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($eventId) {
         $stmt = $pdo->prepare("DELETE FROM events WHERE event_id = :event_id");
         $stmt->execute([':event_id' => $eventId]);
 
         if ($stmt->rowCount() === 0) {
             throw new Exception("Event not found");
         }
-
-        if (!$isNestedTransaction) {
-            $pdo->commit();
-        }
-    } catch (Exception $e) {
-        if (!$isNestedTransaction) {
-            $pdo->rollBack();
-        }
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Edit an existing event's details.
+ * Updates an existing event's encrypted description, event type, dot color, and mail notification flag.
  *
- * @param array $postData The entire $_POST array passed from the router.
+ * @param array $postData POST payload containing `eventId` (string UUID) and `eventData` (array).
  * @return void
- * @throws Exception On validation errors or DB failures
+ * @throws Exception If `eventId` is missing or `eventData` fails validation.
  */
 function editEvent(array $postData): void {
     $eventId = $postData['eventId'] ?? '';
@@ -134,38 +89,18 @@ function editEvent(array $postData): void {
         throw new Exception("Missing eventId.");
     }
 
-    // Validate required fields
-    foreach (['event_description', 'event_type'] as $field) {
-        if (empty($eventData[$field])) {
-            throw new Exception("Missing required field: $field");
-        }
-    }
-
+    $params = prepareEventData($eventData);
     $pdo = getPDO();
-    
-    // Safely capture the optional dot color, falling back to null
-    $eventDotColor = !empty($eventData['event_dot_color']) ? $eventData['event_dot_color'] : null;
-    $includeEventInMail = (int)(bool)($eventData['include_event_in_mail'] ?? false);
-
-    // --- ENCRYPT DESCRIPTION ---
-    $encryptedEventDescription = encryptDescription($eventData['event_description']);
 
     $stmt = $pdo->prepare(
         "UPDATE events 
-         SET event_description = :event_description,
-             event_type = :event_type,
-             event_dot_color = :event_dot_color,
-             include_event_in_mail = :include_event_in_mail
-         WHERE event_id = :event_id"
+        SET event_description = :event_description,
+            event_type = :event_type,
+            event_dot_color = :event_dot_color,
+            include_event_in_mail = :include_event_in_mail
+        WHERE event_id = :event_id"
     );
-    
-    $stmt->execute([
-        ':event_description' => $encryptedEventDescription,
-        ':event_type' => $eventData['event_type'],
-        ':event_dot_color' => $eventDotColor, 
-        ':include_event_in_mail' => $includeEventInMail,
-        ':event_id' => $eventId
-    ]);
+    $stmt->execute($params + [':event_id' => $eventId]);
 
     // Note: We don't throw an error on rowCount() === 0 because that just means 
     // the user clicked "save" without actually changing any data.
@@ -174,12 +109,11 @@ function editEvent(array $postData): void {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Add a date or date range to an event. 
- * Relies on the centralized reconcile helper for merging overlaps and generating orderings.
+ * Adds a new date range to an existing event and reconciles overlapping/adjacent ranges and per-day orderings.
  *
- * @param array $postData Contains 'eventId', 'startDate', and optional 'endDate'.
+ * @param array $postData POST payload containing `eventId`, `startDate` ("YYYY-MM-DD"), and optional `endDate` ("YYYY-MM-DD").
  * @return void
- * @throws Exception On invalid dates.
+ * @throws Exception If parameters are missing, dates are inverted, or the exact range already exists.
  */
 function addDateToEvent(array $postData): void {
     $eventId = $postData['eventId'] ?? '';
@@ -190,14 +124,7 @@ function addDateToEvent(array $postData): void {
         throw new Exception("Missing required eventId or startDate.");
     }
 
-    $pdo = getPDO();
-    
-    $isNestedTransaction = $pdo->inTransaction();
-    if (!$isNestedTransaction) {
-        $pdo->beginTransaction();
-    }
-    
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($eventId, $startDate, $endDate) {
         $newStart = new DateTime($startDate);
         $newEnd = $endDate ? new DateTime($endDate) : clone $newStart;
 
@@ -219,7 +146,8 @@ function addDateToEvent(array $postData): void {
 
         if ((bool) $stmt->fetchColumn()) {
             throw new Exception(
-                "Date Range from '{$newStart->format('Y-m-d')}' to '{$newEnd->format('Y-m-d')}' ". "already exists for event id '$eventId'"
+                "Date Range from '{$newStart->format('Y-m-d')}' to '{$newEnd->format('Y-m-d')}' " .
+                "already exists for event id '$eventId'"
             );
         }
 
@@ -230,34 +158,25 @@ function addDateToEvent(array $postData): void {
              VALUES (:range_id, :event_id, :start_date, :end_date)"
         );
         $stmtInsert->execute([
-            ':range_id' => $rangeId,
-            ':event_id' => $eventId,
+            ':range_id'   => $rangeId,
+            ':event_id'   => $eventId,
             ':start_date' => $newStart->format('Y-m-d'),
-            ':end_date' => $newEnd->format('Y-m-d')
+            ':end_date'   => $newEnd->format('Y-m-d')
         ]);
 
         // 2. Centralized merge and order synchronization
         reconcileEventRangesAndOrdering($eventId, $pdo);
-
-        if (!$isNestedTransaction) {
-            $pdo->commit();
-        }
-    } catch (Exception $e) {
-        if (!$isNestedTransaction) {
-            $pdo->rollBack();
-        }
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Edits an existing date range limits and reconciles the event's overall schedule.
+ * Updates an existing date range's bounds and reconciles the parent event's merged ranges and orderings.
  *
- * @param array $postData Contains 'rangeId', 'eventId', 'startDate', and 'endDate'.
+ * @param array $postData POST payload containing `rangeId`, `eventId`, `startDate`, and `endDate`.
  * @return void
- * @throws Exception On invalid input or DB failure.
+ * @throws Exception If required parameters are missing or `startDate` is after `endDate`.
  */
 function editEventDateRange(array $postData): void {
     $rangeId = $postData['rangeId'] ?? '';
@@ -268,42 +187,36 @@ function editEventDateRange(array $postData): void {
     if (empty($rangeId) || empty($eventId) || empty($startDate) || empty($endDate)) {
         throw new Exception("Missing parameters for editing date range.");
     }
-    
+
     if (new DateTime($startDate) > new DateTime($endDate)) {
         throw new Exception("Start date must be <= end date");
     }
 
-    $pdo = getPDO();
-    $pdo->beginTransaction();
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($rangeId, $eventId, $startDate, $endDate) {
         $stmt = $pdo->prepare(
             "UPDATE event_date_ranges 
              SET start_date = :start, end_date = :end 
              WHERE range_id = :range_id AND event_id = :event_id"
         );
         $stmt->execute([
-            ':start' => $startDate,
-            ':end' => $endDate,
+            ':start'    => $startDate,
+            ':end'      => $endDate,
             ':range_id' => $rangeId,
             ':event_id' => $eventId
         ]);
 
         reconcileEventRangesAndOrdering($eventId, $pdo);
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Deletes a specific date range and cleans up subsequent ordering gaps.
+ * Deletes a specific date range from an event and reconciles orphaned day orderings.
  *
- * @param array $postData Contains 'rangeId' and 'eventId'.
+ * @param array $postData POST payload containing `rangeId` and `eventId`.
  * @return void
- * @throws Exception On invalid input or DB failure.
+ * @throws Exception If required parameters are missing or a database error occurs.
  */
 function deleteEventDateRange(array $postData): void {
     $rangeId = $postData['rangeId'] ?? '';
@@ -313,9 +226,7 @@ function deleteEventDateRange(array $postData): void {
         throw new Exception("Missing parameters for deleting date range.");
     }
 
-    $pdo = getPDO();
-    $pdo->beginTransaction();
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($rangeId, $eventId) {
         $stmt = $pdo->prepare(
             "DELETE FROM event_date_ranges 
              WHERE range_id = :range_id AND event_id = :event_id"
@@ -326,38 +237,27 @@ function deleteEventDateRange(array $postData): void {
         ]);
 
         reconcileEventRangesAndOrdering($eventId, $pdo);
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Add a new event type to the event_types table.
+ * Creates a new unique event type with an optional 6-character hex background color.
  *
- * @param array $postData The $_POST array containing 'eventType'
- * @return string The new event_type_id (UUID)
- * @throws Exception If the type already exists or input is invalid
+ * @param array $postData POST payload containing `eventType` (string) and optional `eventBackgroundColor` (hex string).
+ * @return string Newly generated `event_type_id` UUID.
+ * @throws Exception If the name is empty, already exists, or the hex color is invalid.
  */
 function addEventType(array $postData): string {
-    // Extract the string from the POST array
-    $eventType = $postData['eventType'] ?? '';
-    $eventTypeBackgroundColor = !empty($postData['eventBackgroundColor']) ? $postData['eventBackgroundColor'] : null;
-    
+    $eventType = trim($postData['eventType'] ?? '');
+    $eventTypeBackgroundColor = normalizeHexColor($postData['eventBackgroundColor'] ?? null);
+
     if (empty($eventType)) {
         throw new Exception("Event type cannot be empty.");
     }
 
-    $pdo = getPDO();
-    $isNestedTransaction = $pdo->inTransaction();
-    if (!$isNestedTransaction) {
-        $pdo->beginTransaction();
-    }
-    try {
-        // Check if type already exists using a prepared statement
+    return runInTransaction(getPDO(), function (PDO $pdo) use ($eventType, $eventTypeBackgroundColor) {
         $stmt = $pdo->prepare("SELECT event_type_id FROM event_types WHERE event_type = :event_type");
         $stmt->execute([':event_type' => $eventType]);
         $existingId = $stmt->fetchColumn();
@@ -367,62 +267,46 @@ function addEventType(array $postData): string {
         }
 
         $eventTypeId = $pdo->query("SELECT UUID()")->fetchColumn();
-        
-        // Insert using a prepared statement
-        $stmtInsert = $pdo->prepare(
-        "INSERT INTO event_types (event_type_id, event_type, event_type_background_color)
-         VALUES (:event_type_id, :event_type, :event_type_background_color)"
-    );
-    $stmtInsert->execute([
-        ':event_type_id' => $eventTypeId,
-        ':event_type' => $eventType,
-        ':event_type_background_color' => $eventTypeBackgroundColor
-    ]);
 
-        if (!$isNestedTransaction) {
-            $pdo->commit();
-        }
+        $stmtInsert = $pdo->prepare(
+            "INSERT INTO event_types (event_type_id, event_type, event_type_background_color)
+             VALUES (:event_type_id, :event_type, :event_type_background_color)"
+        );
+        $stmtInsert->execute([
+            ':event_type_id'               => $eventTypeId,
+            ':event_type'                  => $eventType,
+            ':event_type_background_color' => $eventTypeBackgroundColor
+        ]);
+
         return $eventTypeId;
-    } catch (Exception $e) {
-        if (!$isNestedTransaction) {
-            $pdo->rollBack();
-        }
-        throw $e;
-    }
+    });
 }
 
+/* ---------------------------------------------------------------------------------------------------------------- */
+
 /**
- * Updates an existing event type's name and background color.
+ * Updates an existing event type's name and optional background color while enforcing unique names.
  *
- * @param array $postData Contains 'eventTypeId', 'eventType', and optional 'eventBackgroundColor'.
+ * @param array $postData POST payload containing `eventTypeId`, `eventType`, and optional `eventBackgroundColor`.
  * @return void
- * @throws Exception On missing input, duplicate name, or DB error.
+ * @throws Exception If required inputs are empty, the color is invalid, or the new name conflicts with another type.
  */
 function editEventType(array $postData): void {
     $eventTypeId = trim($postData['eventTypeId'] ?? '');
     $eventType = trim($postData['eventType'] ?? '');
-    $rawColor = trim($postData['eventBackgroundColor'] ?? '');
-    $eventTypeBackgroundColor = $rawColor !== '' ? ltrim($rawColor, '#') : null;
+    $eventTypeBackgroundColor = normalizeHexColor($postData['eventBackgroundColor'] ?? null);
 
     if (empty($eventTypeId) || empty($eventType)) {
         throw new Exception("Event type ID and name cannot be empty.");
     }
 
-    if ($eventTypeBackgroundColor !== null && !preg_match('/^[0-9a-fA-F]{6}$/', $eventTypeBackgroundColor)) {
-        throw new Exception("Invalid hex color format.");
-    }
-
-    $pdo = getPDO();
-    $pdo->beginTransaction();
-
-    try {
-        // Prevent violating UNIQUE KEY uk_event_type when renaming
+    runInTransaction(getPDO(), function (PDO $pdo) use ($eventTypeId, $eventType, $eventTypeBackgroundColor) {
         $stmtCheck = $pdo->prepare(
             "SELECT event_type_id FROM event_types
              WHERE event_type = :event_type AND event_type_id != :event_type_id"
         );
         $stmtCheck->execute([
-            ':event_type' => $eventType,
+            ':event_type'    => $eventType,
             ':event_type_id' => $eventTypeId
         ]);
 
@@ -437,16 +321,11 @@ function editEventType(array $postData): void {
              WHERE event_type_id = :event_type_id"
         );
         $stmtUpdate->execute([
-            ':event_type' => $eventType,
+            ':event_type'                  => $eventType,
             ':event_type_background_color' => $eventTypeBackgroundColor,
-            ':event_type_id' => $eventTypeId
+            ':event_type_id'               => $eventTypeId
         ]);
-
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
@@ -454,9 +333,9 @@ function editEventType(array $postData): void {
 /**
  * Deletes an event type only if no events currently reference it.
  *
- * @param array $postData Contains 'eventTypeId'.
+ * @param array $postData POST payload containing `eventTypeId` (string UUID).
  * @return void
- * @throws Exception If the event type is still in use or cannot be deleted.
+ * @throws Exception If `eventTypeId` is missing, still referenced by events, or not found.
  */
 function deleteEventType(array $postData): void {
     $eventTypeId = trim($postData['eventTypeId'] ?? '');
@@ -465,10 +344,7 @@ function deleteEventType(array $postData): void {
         throw new Exception("Missing eventTypeId.");
     }
 
-    $pdo = getPDO();
-    $pdo->beginTransaction();
-
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($eventTypeId) {
         $stmtUsage = $pdo->prepare(
             "SELECT COUNT(*) FROM events WHERE event_type = :event_type_id"
         );
@@ -490,24 +366,17 @@ function deleteEventType(array $postData): void {
         if ($stmtDelete->rowCount() === 0) {
             throw new Exception("Event type not found.");
         }
-
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Changes the order of an event on a specific day by swapping it with the
- * next smaller (move up, change = -1) or next bigger (move down, change = +1)
- * event on that day, tolerating gaps in positions.
+ * Swaps an event's ordering position on a given month/day with its adjacent neighbor (-1 up, +1 down).
  *
- * @param array $postData Contains eventId, month, day, and change (+1 or -1)
+ * @param array $postData POST payload containing `eventId` (string), `month` (1-12), `day` (1-31), and `change` (-1 or 1).
  * @return void
- * @throws Exception
+ * @throws Exception If parameters are missing/invalid or the event has no ordering record on that date.
  */
 function changeEventPosition(array $postData): void {
     $eventId = $postData['eventId'] ?? '';
@@ -523,10 +392,7 @@ function changeEventPosition(array $postData): void {
         throw new Exception("Change must be exactly +1 or -1.");
     }
 
-    $pdo = getPDO();
-    $pdo->beginTransaction();
-
-    try {
+    runInTransaction(getPDO(), function (PDO $pdo) use ($eventId, $month, $day, $change) {
         // 1. Get current position of the target event
         $stmtCurrent = $pdo->prepare(
             "SELECT position FROM event_ordering
@@ -534,8 +400,8 @@ function changeEventPosition(array $postData): void {
         );
         $stmtCurrent->execute([
             ':event_id' => $eventId,
-            ':month' => $month,
-            ':day' => $day
+            ':month'    => $month,
+            ':day'      => $day
         ]);
         $currentPosRaw = $stmtCurrent->fetchColumn();
 
@@ -544,8 +410,7 @@ function changeEventPosition(array $postData): void {
         }
         $currentPos = (int)$currentPosRaw;
 
-        // 2. Find the next smaller position (when moving up, change = -1)
-        //    or next bigger position (when moving down, change = +1) on the same day
+        // 2. Find the next smaller (-1) or next bigger (+1) position on the same day
         if ($change === -1) {
             $stmtNeighbor = $pdo->prepare(
                 "SELECT event_id, position FROM event_ordering
@@ -563,63 +428,56 @@ function changeEventPosition(array $postData): void {
         }
 
         $stmtNeighbor->execute([
-            ':month' => $month,
-            ':day' => $day,
+            ':month'       => $month,
+            ':day'         => $day,
             ':current_pos' => $currentPos
         ]);
         $neighbor = $stmtNeighbor->fetch(PDO::FETCH_ASSOC);
 
         if (!$neighbor) {
             // Already at the top (-1) or bottom (+1) of this day's list
-            $pdo->commit();
             return;
         }
 
         $neighborEventId = $neighbor['event_id'];
         $neighborPos = (int)$neighbor['position'];
 
-        // 3. Swap positions safely via temporary position 0 (since positions start at 1)
-        //    to avoid violating UNIQUE KEY uk_month_day_position (month, day, position)
+        // 3. Swap positions safely via temporary position 0
         $stmtUpdate = $pdo->prepare(
             "UPDATE event_ordering SET position = :new_pos
              WHERE event_id = :event_id AND month = :month AND day = :day"
         );
 
         $stmtUpdate->execute([
-            ':new_pos' => 0,
+            ':new_pos'  => 0,
             ':event_id' => $neighborEventId,
-            ':month' => $month,
-            ':day' => $day
+            ':month'    => $month,
+            ':day'      => $day
         ]);
 
         $stmtUpdate->execute([
-            ':new_pos' => $neighborPos,
+            ':new_pos'  => $neighborPos,
             ':event_id' => $eventId,
-            ':month' => $month,
-            ':day' => $day
+            ':month'    => $month,
+            ':day'      => $day
         ]);
 
         $stmtUpdate->execute([
-            ':new_pos' => $currentPos,
+            ':new_pos'  => $currentPos,
             ':event_id' => $neighborEventId,
-            ':month' => $month,
-            ':day' => $day
+            ':month'    => $month,
+            ':day'      => $day
         ]);
-
-        $pdo->commit();
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        throw $e;
-    }
+    });
 }
 
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Fetches orderings
+ * Fetches all rows from the `event_ordering` table.
  *
- * @return array{orderings: array}
- * @throws PDOException If a database query fails.
+ * @return array{orderings: array} Associative array wrapping all ordering rows.
+ * @throws PDOException If the database query fails.
  */
 function getAllOrderings(): array {
     $pdo = getPDO();
@@ -637,11 +495,9 @@ function getAllOrderings(): array {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Fetches all calendar data (events, date ranges, and orderings) in a single batch.
- * 
- * Automatically decrypts event descriptions before returning.
+ * Fetches all events (with decrypted descriptions), date ranges, orderings, and event types in one payload.
  *
- * @return array{events: array, dateRanges: array, orderings: array, eventTypes: array} Associative array of calendar data.
+ * @return array{events: array, eventDateRanges: array, orderings: array, eventTypes: array} Complete calendar dataset.
  * @throws PDOException If a database query fails.
  * @throws Exception If description decryption fails.
  */
@@ -657,6 +513,7 @@ function getAllCalendarData(): array {
     foreach ($events as &$event) {
         $event['event_description'] = decryptDescription($event['event_description']);
     }
+    unset($event);
 
     // 2. Get all date ranges
     $eventDateRanges = $pdo->query(
@@ -682,17 +539,10 @@ function getAllCalendarData(): array {
 /* ---------------------------------------------------------------------------------------------------------------------- */
 
 /**
- * Core engine for merging overlaps/adjacent ranges and keeping orderings strictly synchronized.
- * 
- * 1. Fetches all ranges for an event.
- * 2. Merges overlaps and gaps <= 1 day.
- * 3. Overwrites old ranges with cleanly merged ones.
- * 4. Checks required `month-day` orderings vs existing.
- * 5. Deletes orphaned days and shifts lower events up.
- * 6. Adds missing days at the bottom of the list.
+ * Merges overlapping or adjacent date ranges for an event and synchronizes its `event_ordering` rows without leaving gaps.
  *
- * @param string $eventId The event to reconcile.
- * @param PDO $pdo The active database connection (inside a transaction).
+ * @param string $eventId UUID of the event to reconcile.
+ * @param PDO $pdo Active PDO connection already inside a transaction.
  * @return void
  */
 function reconcileEventRangesAndOrdering(string $eventId, PDO $pdo): void {
@@ -779,8 +629,9 @@ function reconcileEventRangesAndOrdering(string $eventId, PDO $pdo): void {
     );
     $stmtShift = $pdo->prepare(
         "UPDATE event_ordering 
-         SET position = position - 1 
-         WHERE month = :month AND day = :day AND position > :pos"
+        SET position = position - 1 
+        WHERE month = :month AND day = :day AND position > :pos
+        ORDER BY position ASC"
     );
 
     // Delete lost days and shift
@@ -829,6 +680,32 @@ function reconcileEventRangesAndOrdering(string $eventId, PDO $pdo): void {
             ]);
         }
     }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------- */
+
+/**
+ * Validates required event fields, encrypts the description, and builds the PDO parameter array for event inserts/updates.
+ *
+ * @param array $eventData Raw `eventData` payload containing `event_description`, `event_type`, and optional `event_dot_color` / `include_event_in_mail`.
+ * @return array{':event_description': string, ':event_type': string, ':event_dot_color': ?string, ':include_event_in_mail': int} Named PDO parameters.
+ * @throws Exception If required fields are missing or `event_dot_color` is invalid.
+ */
+function prepareEventData(array $eventData): array {
+    $description = trim($eventData['event_description'] ?? '');
+    $eventType = trim($eventData['event_type'] ?? '');
+    if ($description === '') {
+        throw new Exception("Missing required field: event_description");
+    }
+    if ($eventType === '') {
+        throw new Exception("Missing required field: event_type");
+    }
+    return [
+        ':event_description'     => encryptDescription($description),
+        ':event_type'            => $eventType,
+        ':event_dot_color'       => normalizeHexColor($eventData['event_dot_color'] ?? null),
+        ':include_event_in_mail' => (int)(bool)($eventData['include_event_in_mail'] ?? false),
+    ];
 }
 
 ?>

@@ -38,27 +38,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
     $action = $_POST['action'];
     
     // Define a whitelist of allowed actions for security
-    $allowedActions = [
-        'addEvent',
-        'editEvent',
-        'deleteEvent',
-        'addDateToEvent',
-        'editEventDateRange',
-        'deleteEventDateRange',
-        'changeEventPosition',
-        'addEventType',
-        'editEventType',
-        'deleteEventType',
-        'updateLanguage',
-        'getAllCalendarData',
-        'getLanguageSettings',
-        'getAllOrderings'
+    $routes = [
+        'addEvent'             => fn() => addEvent($_POST),
+        'editEvent'            => fn() => editEvent($_POST),
+        'deleteEvent'          => fn() => deleteEvent($_POST),
+        'addDateToEvent'       => fn() => addDateToEvent($_POST),
+        'editEventDateRange'   => fn() => editEventDateRange($_POST),
+        'deleteEventDateRange' => fn() => deleteEventDateRange($_POST),
+        'changeEventPosition'  => fn() => changeEventPosition($_POST),
+        'addEventType'         => fn() => addEventType($_POST),
+        'editEventType'        => fn() => editEventType($_POST),
+        'deleteEventType'      => fn() => deleteEventType($_POST),
+        'updateLanguage'       => fn() => updateLanguage($_POST),
+        'getAllCalendarData'   => fn() => getAllCalendarData(),
+        'getLanguageSettings'  => fn() => getLanguageSettings(),
+        'getAllOrderings'      => fn() => getAllOrderings(),
     ];
 
-    if (in_array($action, $allowedActions) && is_callable($action)) {
+    if (isset($routes[$action])) {
         try {
-            // Execute the function
-            $result = $action($_POST); 
+            $result = $routes[$action](); 
             
             // If the function returns an array (like getAllCalendarData), output as JSON
             if (is_array($result)) {

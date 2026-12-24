@@ -1,7 +1,9 @@
-class Calendar extends SharedUtilities{
+class Calendar{
 
+    /**
+     * Initializes calendar collections, the modal window manager, and the SearchView and SettingsView controllers.
+     */
     constructor(){
-        super();
 
         this.id = "calendar-container";
 
@@ -11,72 +13,56 @@ class Calendar extends SharedUtilities{
         this.days = new Map();
         this.cells = new Map();
 
-        this.window = new Window();
-
-        this.raw_db_data = [];
-
-        this.db_data_events = [];
-        this.db_data_event_date_ranges = [];
-        this.db_data_orderings = [];
-        this.db_data_event_types = [];
-        this.db_data_events_by_date = new Map();
-        this.db_data_orderings_by_mm_dd = new Map();
-
-        this.pipeline();
+        this.windowGUI = new WindowGUI();
+        this.searchView = new SearchView(this, this.windowGUI)
+        this.settingsView = new SettingsView(this, this.windowGUI)
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Loads database records, builds all domain objects and calendar grid structures, applies orderings, and renders the UI.
+     *
+     * @returns {Promise<void>}
+     */
     async pipeline(){
 
-        await this.loadDatabaseData();
+        const { events, eventDateRanges, eventTypes, orderingsByMM_DD } = await preProcessDatabaseData();
 
-        this.createEventTypeObjects();
-        this.createEventObjects();
-        this.linkDateRangesToEvents();
+        this.createEventTypeObjects(eventTypes);
+        this.createEventObjects(events);
+        this.linkDateRangesToEvents(eventDateRanges);
         this.createCalendarStructure();
-        this.createDayObjects();
         this.populateDaysWithEvents();
-        this.applyOrderingToEventsPerDay();
+        this.applyOrderingToEventsPerDay(orderingsByMM_DD);
 
         this.render();
     }
 
-    async loadDatabaseData() {
-        // Da preProcessDatabaseData ein Objekt liefert, entpacken wir es direkt in die Klassen-Variablen
-        const { 
-            events, 
-            eventDateRanges, 
-            orderings, 
-            eventTypes, 
-            eventsByDate, 
-            orderingsByMM_DD 
-        } = await preProcessDatabaseData();
+    /* ---------------------------------------------------------------------------------------------------------------- */
 
-        this.db_data_events = events;
-        this.db_data_event_date_ranges = eventDateRanges;
-        this.db_data_orderings = orderings;
-        this.db_data_event_types = eventTypes;
-        this.db_data_events_by_date = eventsByDate;
-        this.db_data_orderings_by_mm_dd = orderingsByMM_DD; // Jetzt ist es eine gültige Map!
-    }
-
+    /**
+     * Re-fetches event orderings from the server and reapplies them to every loaded day.
+     *
+     * @returns {Promise<void>}
+     */
     async refreshOrderingToEventsPerDay(){
 
-        const {
-            orderings, 
-            orderingsByMM_DD 
-        } = await preProcessOrderings();
-
-        this.db_data_orderings = orderings;
-        this.db_data_orderings_by_mm_dd = orderingsByMM_DD; 
-
-        this.applyOrderingToEventsPerDay();
+        const { orderingsByMM_DD } = await preProcessOrderings();
+        this.applyOrderingToEventsPerDay(orderingsByMM_DD);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Instantiates all 12 Month columns and their 32 Cell objects (header + 31 day slots), then populates Day objects.
+     *
+     * @returns {void}
+     */
     createCalendarStructure(){
         for(var monthIndex=0; monthIndex<arrMonths.length; monthIndex++){                                                                                        // Loop through all months (0-11)
 
-            var month = new Month();
-            month.setID(monthIndex);
+            var month = new Month(monthIndex);
 
             this.addMonth(month);
 
@@ -84,9 +70,7 @@ class Calendar extends SharedUtilities{
 
                 // Create new cell, if cellNumber == 0 (most upper cell), add month name from array
 
-                var cell = new Cell();
-                cell.setID(monthIndex+'-'+cellNumber);
-                cell.setMonth(month);
+                var cell = new Cell(monthIndex + '-' + cellNumber, month);
 
                 if(cellNumber == 0){
                     cell.setCellType("month-cell", true);
@@ -103,6 +87,13 @@ class Calendar extends SharedUtilities{
         this.createDayObjects();                                                                                           // Go through all cells, and add the date and weekday
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Generates rolling Day instances for the next 365 (or 366 in leap years) days starting today and binds them to cells.
+     *
+     * @returns {void}
+     */
     createDayObjects(){
 
         var daysIntoTheFuture = 0;                                                                                                                                                   
@@ -123,7 +114,6 @@ class Calendar extends SharedUtilities{
             cell.setCellType("day-cell", true);
 
             this.addDay(day);
-            this.months.get(rollingDateMonth).addDay(day)
 
             if(rollingDateYear == nextYear){                                                                            // If the loop got into next year
                 cell.setCellType("next-year", true);                                                                             // Add this class to the cell, to indicate that it's next year
@@ -136,9 +126,17 @@ class Calendar extends SharedUtilities{
             daysIntoTheFuture++;                                                                                             // Increase days in the future
         }
     }  
+
+    /* ---------------------------------------------------------------------------------------------------------------- */
     
-    createEventTypeObjects(){
-        for(let eventTypeItem of this.db_data_event_types){
+    /**
+     * Hydrates raw event-type database rows into EventType instances stored in `this.eventTypes`.
+     *
+     * @param {Object[]} eventTypes - Raw event type records fetched from the database.
+     * @returns {void}
+     */
+    createEventTypeObjects(eventTypes){
+        for(let eventTypeItem of eventTypes){
 
             let id = eventTypeItem["event_type_id"];
             let type = eventTypeItem["event_type"];
@@ -149,9 +147,17 @@ class Calendar extends SharedUtilities{
             this.eventTypes.set(id, eventTypeObject);
         }
     }
+
+    /* ---------------------------------------------------------------------------------------------------------------- */
     
-    createEventObjects(){
-        for(let eventItem of this.db_data_events){
+    /**
+     * Hydrates raw event database rows into CalendarEvent instances stored in `this.events`.
+     *
+     * @param {Object[]} events - Raw event records fetched from the database.
+     * @returns {void}
+     */
+    createEventObjects(events){
+        for(let eventItem of events){
 
             let id = eventItem["event_id"];
             let description = eventItem["event_description"];
@@ -159,14 +165,22 @@ class Calendar extends SharedUtilities{
             let dotColor = eventItem["event_dot_color"];
             let includeEventInMail = eventItem["include_event_in_mail"];
 
-            let eventObject = new Event(id, description, eventTypeObject, dotColor, includeEventInMail);
+            let eventObject = new CalendarEvent(id, description, eventTypeObject, dotColor, includeEventInMail);
 
             this.events.set(id, eventObject);
         }
     }
 
-    linkDateRangesToEvents(){
-        for(let dateRangeItem of this.db_data_event_date_ranges){
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Hydrates raw date-range rows into DateRange instances and attaches each to its parent CalendarEvent.
+     *
+     * @param {Object[]} eventDateRanges - Raw date range records fetched from the database.
+     * @returns {void}
+     */
+    linkDateRangesToEvents(eventDateRanges){
+        for(let dateRangeItem of eventDateRanges){
 
             let id = dateRangeItem["range_id"];
             let startDate = dateRangeItem["start_date"];
@@ -179,13 +193,20 @@ class Calendar extends SharedUtilities{
         }
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Maps every CalendarEvent onto each matching Day object covered by its date ranges.
+     *
+     * @returns {void}
+     */
     populateDaysWithEvents(){
         for(let eventObject of this.events.values()){
             let allDatesOfEvent = eventObject.getAllDates();
 
             for(let date of allDatesOfEvent.values()){
 
-                let dayObject = this.days.get(this.constructDayID(date));
+                let dayObject = this.days.get(constructDayID(date));
                 if(isNotEmpty(dayObject)){
                     dayObject.addEvent(eventObject.getID(), eventObject);
                 }
@@ -193,12 +214,20 @@ class Calendar extends SharedUtilities{
         }
     }
 
-    applyOrderingToEventsPerDay() {
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Clears existing per-day event positions and applies the provided ordering map to each matching Day.
+     *
+     * @param {Map<string, Object<string, number>>} orderingsByMM_DD - Map of "MM-DD" keys to `{ event_id: position }` maps.
+     * @returns {void}
+     */
+    applyOrderingToEventsPerDay(orderingsByMM_DD) {
         for (let dayObject of this.days.values()) {
-            dayObject.eventPositions.clear();
+            dayObject.clearEventPositions()
         }
 
-        for (let [MMDD, eventIDsAndPosition] of this.db_data_orderings_by_mm_dd) {
+        for (let [MMDD, eventIDsAndPosition] of orderingsByMM_DD) {
             for (let [eventID, position] of Object.entries(eventIDsAndPosition)) {
                 let dayObject = this.getDayByMMDD(MMDD);
                 if (isNotEmpty(dayObject)) {
@@ -208,27 +237,27 @@ class Calendar extends SharedUtilities{
         }
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Appends the calendar container to the DOM, materializes all months and cells, scrolls to today, and binds click handling.
+     *
+     * @returns {void}
+     */
     render(){
 
         $("body").append(`<div id="`+this.id+`"></div>`);
 
-        let freeEventType = [...this.eventTypes.values()].find(obj => obj.type === "free");
-        if(isNotEmpty(freeEventType) && isNotEmpty(freeEventType.backgroundColor)){
-            fallBackFreeBackgroundColor = freeEventType.backgroundColor;
+        let freeEventType = [...this.eventTypes.values()].find(obj => obj.getType() === "free");
+        if(isNotEmpty(freeEventType) && isNotEmpty(freeEventType.getBackgroundColor())){
+            fallBackFreeBackgroundColor = freeEventType.getBackgroundColor();
         }
 
-        for(let monthObject of this.months.values()){
-            
+        for (let monthObject of this.months.values()) {
             monthObject.materialize();
-
-            let monthIndex = monthObject.getID();
-            const cellsOfMonth = new Map(
-                [...this.cells].filter(([key, value]) => key.startsWith(`${monthIndex}-`))
-            );
-
-            for(let cellObject of cellsOfMonth.values()){
+            for (let cellObject of monthObject.getCells().values()) {
                 cellObject.materialize();
-            }      
+            }
         }
 
         this.scrollToToday();
@@ -238,6 +267,13 @@ class Calendar extends SharedUtilities{
         });
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Scrolls the calendar view to today's cell, centering it on narrow viewports.
+     *
+     * @returns {void}
+     */
     scrollToToday(){
         let todayDate = new Date();
         let todayCellID = this.cells.get(todayDate.getMonth() + "-" + todayDate.getDate()).getHTMLID();
@@ -250,6 +286,16 @@ class Calendar extends SharedUtilities{
 		todayCellDOMElement.scrollIntoView({ behavior: "instant", block: scrollMode, inline: "nearest" });
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Refreshes event orderings and opens the day detail/editor modal window for the given cell.
+     *
+     * @param {Cell} cell - The clicked or targeted calendar cell.
+     * @param {Object} [options] - Navigation history options.
+     * @param {boolean} [options.recordHistory=true] - Whether to push this view onto window history.
+     * @returns {Promise<void>}
+     */
     async openWindowForCell(cell, { recordHistory = true } = {}) {
         if (!cell || !cell.getDay()) return;
 
@@ -257,21 +303,37 @@ class Calendar extends SharedUtilities{
         const windowTitle = cell.getWindowTitle();
         const windowContent = cell.getWindowContent(this.eventTypes);
 
-        this.window.render(windowTitle, windowContent, {
+        this.windowGUI.render(windowTitle, windowContent, {
             recordHistory,
             historyKey: `day:${cell.getID()}`,
             restore: () => this.openWindowForCell(cell, { recordHistory: false })
         });
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Resolves a "YYYY-MM-DD" date string to its corresponding calendar cell and opens its day window.
+     *
+     * @param {string} dateString - Date string in "YYYY-MM-DD" format.
+     * @returns {Promise<void>}
+     */
     async openWindowForDate(dateString) {
         if (!dateString) return;
 
         const date = parseLocalDate(dateString);
-        const cell = this.getCell(this.constructDayID(date));
+        const cell = this.getCell(constructDayID(date));
         await this.openWindowForCell(cell);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Handles delegated click events inside the calendar container and opens the day window when a day cell is clicked.
+     *
+     * @param {MouseEvent} event - The click event triggered inside the calendar container.
+     * @returns {Promise<void>}
+     */
     async handleClickEvents(event) {
         if (event.target.classList.contains('day-cell')) {
             const cell = this.getCell(event.target.id);
@@ -279,382 +341,100 @@ class Calendar extends SharedUtilities{
         }
     }
 
-    openSettingsWindow({ recordHistory = true } = {}) {
-        const windowTitle = firstCharUpperCase(translate("Settings"));
-        const windowContent = this.getSettingsWindowContent();
-
-        this.window.render(windowTitle, windowContent, {
-            recordHistory,
-            historyKey: "settings",
-            restore: () => this.openSettingsWindow({ recordHistory: false })
-        });
-    }
-
-    getSettingsWindowContent() {
-        const currentLang = pendingLanguage ?? userLanguage;
-
-        const existingTypeEditorsHTML = [...this.eventTypes.values()].map(eventType => {
-            const id = escapeHtml(eventType.getID());
-            const rawName = eventType.getType() ?? '';
-            const displayName = firstCharUpperCase(translate(rawName));
-            const hex = normalizeHex(eventType.getBackgroundColor());
-
-            const inputStyleAttr = hex
-                ? ` style="background: linear-gradient(to left top, ${hex}, #fff);"`
-                : '';
-            const checkedAttr = hex ? ' checked' : '';
-            const colorPickerHTML = hex
-                ? `<input type="color" class="color-picker" value="${hex}">`
-                : '';
-
-            return `
-                <div class="section-rule"></div>
-
-                <div class="event-type-editor"
-                     data-event-type-id="${id}"
-                     data-last-color="${hex ?? '#cc00cc'}">
-                    <input type="text"
-                           class="event-type-editor-input"
-                           placeholder="${escapeHtml(displayName)}"
-                           value="${escapeHtml(displayName)}"
-                           data-raw-name="${escapeHtml(rawName)}"
-                           data-displayed-name="${escapeHtml(displayName)}"${inputStyleAttr}>
-                    <div class="event-type-editor-label">
-                        `+translate('Background Color')+` <input type="checkbox" class="event-type-bg-checkbox"${checkedAttr}>
-                    </div>
-                    <div class="action-bar">
-                        <img src="./img/save.svg" alt="Save" class="action-btn action-btn--save">
-                        <img src="./img/delete.svg" alt="Delete" class="action-btn action-btn--delete">
-                        ${colorPickerHTML}
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        return `
-            <section id="settings">
-
-                <div id="language-settings" class="settings-group">
-                    <span class="settings-title">`+translate('Language')+`:</span>
-                    <br>
-                    <select name="language" id="language-select">
-                        <option value="en"${currentLang === 'en' ? ' selected' : ''}>`+firstCharUpperCase(translate('english'))+`</option>
-                        <option value="de"${currentLang === 'de' ? ' selected' : ''}>`+firstCharUpperCase(translate('german'))+`</option>
-                    </select>
-                </div>
-
-                <hr>
-
-                <div id="event-type-settings" class="settings-group">
-                    <span class="settings-title">`+translate('Event Types')+`:</span>
-
-                    ${existingTypeEditorsHTML}
-
-                    <div class="section-rule"></div>
-
-                    <div class="event-type-editor event-type-editor--new" data-last-color="#cc00cc">
-                        <input type="text" class="event-type-editor-input" placeholder="`+translate('New Event Type')+`">
-                        <div class="event-type-editor-label">
-                            `+translate('Background Color')+` <input type="checkbox" class="event-type-bg-checkbox">
-                        </div>
-                        <div class="action-bar">
-                            <img src="./img/add.svg" alt="Add" class="action-btn action-btn--add">
-                        </div>
-                    </div>
-
-                </div>
-
-            </section>
-        `;
-    }
-
-    openSearchWindow({ recordHistory = true } = {}) {
-        const windowTitle = firstCharUpperCase(translate("Search"));
-        const windowContent = this.getSearchWindowContent();
-
-        this.window.render(windowTitle, windowContent, {
-            recordHistory,
-            historyKey: "search",
-            restore: () => this.openSearchWindow({ recordHistory: false })
-        });
-
-        this.updateSearchResults();
-    }
-
-    getSearchWindowContent() {
-        const eventTypeCheckboxesHTML = [...this.eventTypes.values()].map(eventType => {
-            const id = escapeHtml(eventType.getID());
-            const label = escapeHtml(firstCharUpperCase(translate(eventType.getType() ?? '')));
-            return `<div>${label} <input type="checkbox" class="search-filter-event-type" value="${id}" checked></div>`;
-        }).join('\n');
-
-        // Monday (1) through Sunday (0)
-        const weekDayOrder = [1, 2, 3, 4, 5, 6, 0];
-        const weekDayCheckboxesHTML = weekDayOrder.map(dayIndex => {
-            const label = escapeHtml(firstCharUpperCase(translate(arrWeekDays[dayIndex])));
-            return `<div>${label} <input type="checkbox" class="search-filter-weekday" value="${dayIndex}"></div>`;
-        }).join('\n');
-
-        return `
-            <section id="search-section">
-
-                <div class="search-bar-wrapper">
-
-                    <div class="dropdown dropdown--filter">
-                        <button type="button" id="search-filter">
-                            <label for="search-bar">search</label>
-                            <span class="filter-knob filter-knob--top"></span>
-                            <span class="filter-knob filter-knob--middle"></span>
-                            <span class="filter-knob filter-knob--bottom"></span>
-                        </button>
-
-                        <div class="dropdown-menu dropdown-menu--filter">
-                            <span class="dropdown-item">
-                                `+translate('Start Date')+` <input type="date" id="search-filter-start-date" class="date-input">
-                            </span>
-                            <span class="dropdown-item">
-                                `+translate('End Date')+` <input type="date" id="search-filter-end-date" class="date-input">
-                            </span>
-                            <span class="dropdown-item search-filter-group">
-                                <a href="#" class="search-filter-clear-all">`+translate('Clear All')+`</a> | <a href="#" class="search-filter-select-all">`+translate('Select All')+`</a>
-                                ${eventTypeCheckboxesHTML}
-                            </span>
-                            <span class="dropdown-item search-filter-group">
-                                <a href="#" class="search-filter-clear-all">`+translate('Clear All')+`</a> | <a href="#" class="search-filter-select-all">`+translate('Select All')+`</a>
-                                ${weekDayCheckboxesHTML}
-                            </span>
-                            <span class="dropdown-item">
-                                <div>`+translate('Sort by')+`</div>
-                                <input type="radio" id="sort-title-asc" name="search-results-order" value="desc-asc">
-                                <label for="sort-title-asc">`+translate('Description')+` (a-z)</label><br>
-                                <input type="radio" id="sort-title-desc" name="search-results-order" value="desc-desc">
-                                <label for="sort-title-desc">`+translate('Description')+` (z-a)</label><br>
-                                <input type="radio" id="sort-date-asc" name="search-results-order" value="date-asc" checked>
-                                <label for="sort-date-asc">`+translate('Datum')+` (`+translate('ascending')+`)</label><br>
-                                <input type="radio" id="sort-date-desc" name="search-results-order" value="date-desc">
-                                <label for="sort-date-desc">`+translate('Datum')+` (`+translate('descending')+`)</label>
-                            </span>
-                        </div>
-                    </div>
-
-                    <input type="text" name="search" id="search-bar" placeholder="`+translate('Search something')+`" autocomplete="off">
-
-                </div>
-
-                <div id="search-results"></div>
-
-            </section>
-        `;
-    }
-
-    eventMatchesDateAndWeekdayFilters(eventObj, filterStart, filterEnd, selectedWeekdays) {
-        const hasDateFilter = Boolean(filterStart || filterEnd);
-        const hasWeekdayFilter = selectedWeekdays.size > 0 && selectedWeekdays.size < 7;
-
-        if (!hasDateFilter && !hasWeekdayFilter) {
-            return true;
-        }
-
-        const ranges = [...eventObj.getAllDateRanges().values()];
-        if (ranges.length === 0) {
-            return false;
-        }
-
-        for (const range of ranges) {
-            const rangeStart = range.getStartDate();
-            const rangeEnd = range.getEndDate();
-
-            const clampedStart = filterStart && filterStart > rangeStart ? filterStart : rangeStart;
-            const clampedEnd = filterEnd && filterEnd < rangeEnd ? filterEnd : rangeEnd;
-
-            // Inclusive overlap check
-            if (clampedStart > clampedEnd) {
-                continue;
-            }
-
-            if (!hasWeekdayFilter) {
-                return true;
-            }
-
-            // Any span of 7 consecutive days covers all 7 weekdays, so at most 7 iterations are needed
-            const dt = new Date(clampedStart);
-            for (let step = 0; step < 7 && dt <= clampedEnd; step++) {
-                if (selectedWeekdays.has(dt.getDay())) {
-                    return true;
-                }
-                dt.setDate(dt.getDate() + 1);
-            }
-        }
-
-        return false;
-    }
-
-    getEventBoundaryTimestamp(eventObj, bound = 'earliest') {
-        const ranges = [...eventObj.getAllDateRanges().values()];
-        if (ranges.length === 0) {
-            return bound === 'earliest' ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-        }
-
-        if (bound === 'earliest') {
-            return Math.min(...ranges.map(r => r.getStartDate().getTime()));
-        }
-        return Math.max(...ranges.map(r => r.getEndDate().getTime()));
-    }
-
-    updateSearchResults() {
-        const searchSection = document.getElementById('search-section');
-        const resultsContainer = document.getElementById('search-results');
-        if (!searchSection || !resultsContainer) return;
-
-        const query = searchSection.querySelector('#search-bar')?.value ?? '';
-        const startVal = searchSection.querySelector('#search-filter-start-date')?.value ?? '';
-        const endVal = searchSection.querySelector('#search-filter-end-date')?.value ?? '';
-        const filterStart = startVal ? parseLocalDate(startVal) : null;
-        const filterEnd = endVal ? parseLocalDate(endVal) : null;
-
-        const selectedEventTypes = new Set(
-            [...searchSection.querySelectorAll('.search-filter-event-type:checked')].map(cb => cb.value)
-        );
-        const selectedWeekdays = new Set(
-            [...searchSection.querySelectorAll('.search-filter-weekday:checked')].map(cb => Number(cb.value))
-        );
-        const sortBy = searchSection.querySelector('input[name="search-results-order"]:checked')?.value ?? 'date-asc';
-
-        // calendar.events is keyed by event_id, guaranteeing each event appears at most once
-        const filteredEvents = [...this.events.values()].filter(eventObj => {
-            const eventType = eventObj.getType();
-            const eventTypeId = eventType?.getID() ?? '';
-
-            if (!selectedEventTypes.has(eventTypeId)) {
-                return false;
-            }
-
-            if (!this.eventMatchesDateAndWeekdayFilters(eventObj, filterStart, filterEnd, selectedWeekdays)) {
-                return false;
-            }
-
-            const rawType = eventType?.getType() ?? '';
-            const translatedType = translate(rawType);
-            return fuzzyMatchFields(query, [
-                eventObj.getDescription() ?? '',
-                rawType,
-                translatedType
-            ]);
-        });
-
-        filteredEvents.sort((a, b) => {
-            const descA = a.getDescription() ?? '';
-            const descB = b.getDescription() ?? '';
-
-            switch (sortBy) {
-                case 'desc-asc':
-                    return descA.localeCompare(descB, undefined, { sensitivity: 'base' });
-                case 'desc-desc':
-                    return descB.localeCompare(descA, undefined, { sensitivity: 'base' });
-                case 'date-desc': {
-                    const diff = this.getEventBoundaryTimestamp(b, 'latest') - this.getEventBoundaryTimestamp(a, 'latest');
-                    return diff !== 0 ? diff : descA.localeCompare(descB, undefined, { sensitivity: 'base' });
-                }
-                case 'date-asc':
-                default: {
-                    const diff = this.getEventBoundaryTimestamp(a, 'earliest') - this.getEventBoundaryTimestamp(b, 'earliest');
-                    return diff !== 0 ? diff : descA.localeCompare(descB, undefined, { sensitivity: 'base' });
-                }
-            }
-        });
-
-        if (filteredEvents.length === 0) {
-            resultsContainer.innerHTML = `<p class="search-empty-state">`+translate('No matching events found.')+`</p>`;
-            return;
-        }
-
-        resultsContainer.innerHTML = filteredEvents
-            .map(eventObj => this.buildSearchResultItemHTML(eventObj))
-            .join('\n<hr>\n');
-    }
-
-    buildSearchResultItemHTML(eventObj) {
-        const eventType = eventObj.getType();
-        const eventTypeLabel = escapeHtml(firstCharUpperCase(translate(eventType?.getType() ?? '')));
-        const eventTypeBgHex = normalizeHex(eventType?.getBackgroundColor());
-        const toggleStyleAttr = eventTypeBgHex
-            ? ` style="background: linear-gradient(to left top, ${eventTypeBgHex}, #fff);"`
-            : '';
-
-        const dotColorHex = normalizeHex(eventObj.getDotColor()) ?? '#cc00cc';
-        const colorPickerHTML = eventTypeBgHex
-            ? ''
-            : `<input type="color" class="color-picker" value="${dotColorHex}" disabled>`;
-
-        const notifyClass = eventObj.getIncludeEventInMail()
-            ? 'action-btn-notify-active'
-            : 'action-btn-notify-inactive';
-
-        const sortedRanges = [...eventObj.getAllDateRanges().values()].sort((a, b) =>
-            (a.getStartDate() - b.getStartDate()) || (a.getEndDate() - b.getEndDate())
-        );
-
-        const chipsHTML = sortedRanges.map((range, index) => {
-            const bgColor = DATE_CHIP_COLORS[Math.floor(Math.random()*DATE_CHIP_COLORS.length)];
-            const label = escapeHtml(formatDateRangeChipLabel(range));
-
-            return `
-                <div class="date-chip"
-                     style="background:${bgColor};"
-                     data-start-date="${escapeHtml(range.getStartDateString())}"
-                     data-end-date="${escapeHtml(range.getEndDateString())}">
-                    ${label}
-                </div>
-            `;
-        }).join('');
-
-        const firstRange = sortedRanges[0];
-        const firstStart = escapeHtml(firstRange?.getStartDateString() ?? '');
-        const firstEnd = escapeHtml(firstRange?.getEndDateString() ?? '');
-
-        return `
-            <section class="event-section event-editor event-section--readonly">
-                <div class="event-dates">
-                    ${chipsHTML}
-                </div>
-                <br>
-                <div class="date-picker-group">
-                    <input type="date" class="date-input date-input--start" value="${firstStart}" disabled>
-                    <input type="date" class="date-input date-input--end" value="${firstEnd}" disabled>
-                </div>
-                <br>
-                <div class="dropdown">
-                    <button type="button" class="dropdown-toggle" disabled${toggleStyleAttr}>${eventTypeLabel}</button>
-                </div>
-                <textarea class="event-description" placeholder="Lorem ipsum" spellcheck="false" disabled>${escapeHtml(eventObj.getDescription() ?? '')}</textarea>
-                <br>
-                <div class="action-bar">
-                    <img src="./img/notify.svg" alt="Notify" class="action-btn action-btn--notify ${notifyClass}">
-                    ${colorPickerHTML}
-                </div>
-            </section>
-        `;
-    }
+    /* ---------------------------------------------------------------------------------------------------------------- */
     
+    /**
+     * Registers a Cell instance in the calendar's cell lookup map.
+     *
+     * @param {Cell} cell - The cell to store.
+     * @returns {void}
+     */
     addCell(cell){
         this.cells.set(cell.getID(), cell);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Registers a Day instance in the calendar's day lookup map.
+     *
+     * @param {Day} day - The day to store.
+     * @returns {void}
+     */
     addDay(day){
         this.days.set(day.getID(), day);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Registers a Month instance in the calendar's month lookup map.
+     *
+     * @param {Month} month - The month to store.
+     * @returns {void}
+     */
     addMonth(month){
         this.months.set(month.getID(), month);
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Retrieves a Cell by its internal ID or HTML element ID (stripping a leading "cell-" prefix if present).
+     *
+     * @param {string} cellID - Cell ID ("monthIndex-cellNumber") or HTML ID ("cell-monthIndex-cellNumber").
+     * @returns {Cell|undefined} The matching Cell, or undefined if not found.
+     */
     getCell(cellID){
         return this.cells.get(cellID.replace("cell-", ""));
     }
 
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Looks up a Day object from a 1-based "MM-DD" string (e.g., "03-15").
+     *
+     * @param {string} MMDD - Month and day formatted as "MM-DD".
+     * @returns {Day|undefined} The matching Day, or undefined if not found.
+     */
     getDayByMMDD(MMDD) {
         let [MM, DD] = MMDD.split('-').map(Number);
         return this.days.get(`${MM - 1}-${DD}`);
+    }
+
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Opens the settings modal window via the SettingsView controller.
+     *
+     * @param {Object} [options] - Navigation history options forwarded to `SettingsView.openSettingsWindow`.
+     * @returns {void}
+     */
+    openSettingsWindow(options) {
+        this.settingsView.openSettingsWindow(options);
+    }
+
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Opens the search modal window via the SearchView controller.
+     *
+     * @param {Object} [options] - Navigation history options forwarded to `SearchView.openSearchWindow`.
+     * @returns {void}
+     */
+    openSearchWindow(options) {
+        this.searchView.openSearchWindow(options);
+    }
+
+    /* ---------------------------------------------------------------------------------------------------------------- */
+
+    /**
+     * Refreshes the displayed search results via the SearchView controller.
+     *
+     * @returns {void}
+     */
+    updateSearchResults() {
+        this.searchView.updateSearchResults();
     }
     
 }

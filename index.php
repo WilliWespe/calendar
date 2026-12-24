@@ -23,15 +23,16 @@ require_once __DIR__ . '/php/helper-functions.php';
 
     <script src="js/jquery.js"></script>
     <script src="js/jquery-ui.js"></script>
-    <script src="js/SharedUtilities.js"></script>
-    <script src="js/Window.js"></script>
+    <script src="js/WindowGUI.js"></script>
+    <script src="js/SearchView.js"></script>
+    <script src="js/SettingsView.js"></script>
     <script src="js/Calendar.js"></script>
     <script src="js/EventType.js"></script>
     <script src="js/DateRange.js"></script>
     <script src="js/Month.js"></script>
     <script src="js/Day.js"></script>
     <script src="js/Cell.js"></script>
-    <script src="js/Event.js"></script>
+    <script src="js/CalendarEvent.js"></script>
     <script src="js/event-and-date-crud.js"></script>
     <script src="js/global-variables-and-parameters.js"></script>
     <script src="js/init.js"></script>
