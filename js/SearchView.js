@@ -9,6 +9,14 @@ class SearchView{
     constructor(calendar, windowGUI){
         this.calendar = calendar;
         this.windowGUI = windowGUI;
+
+        $(document).keydown((e) => {
+            // Check for Ctrl + F (or Cmd + F on Mac if you add e.metaKey)
+            if (e.ctrlKey && e.key.toLowerCase() === 'f') {
+                e.preventDefault(); // Prevents the browser's default find bar from opening
+                this.openSearchWindow();
+            }
+        });
     }
 
     /* ---------------------------------------------------------------------------------------------------------------- */
